@@ -1,0 +1,194 @@
+<!doctype html><html lang="es"><head><script src="reintentar.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<script src="avisos.js"></script>
+<title>Promo del mes · Tecnigráficas</title>
+<style>
+:root{--c:#09acd8;--m:#eb008b;--y:#ffc400;--i:#172033;--u:#667085;--l:#e4e7ec;--g:#067647;--r:#b42318}
+*{box-sizing:border-box}html:not(.auth-ready) body{visibility:hidden}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--i);background:linear-gradient(145deg,#edfafe,#fff 43%,#fff1f8);min-height:100vh}
+header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--l)}
+.head{max-width:980px;margin:auto;padding:10px 18px;display:flex;align-items:center;gap:14px}
+.logo{height:46px;max-width:220px;object-fit:contain}.htitle{flex:1;min-width:0}.htitle b{display:block;font-size:19px}.htitle span{font-size:12px;color:var(--u)}
+.back{background:#eef2f7;color:#344054;border:0;border-radius:12px;padding:11px 14px;font-weight:900;font-size:13px;cursor:pointer}
+main{max-width:980px;margin:18px auto;padding:0 16px 120px;display:grid;gap:16px}
+.card{background:#fff;border-radius:22px;padding:20px;box-shadow:0 18px 50px rgba(23,32,51,.1)}
+h1{font-size:22px;margin:0 0 4px}.lead{margin:0;color:var(--u);font-size:14px;line-height:1.45}
+.linkbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.linkbox code{background:#fff1f8;color:var(--m);font-weight:900;font-size:15px;padding:9px 12px;border-radius:12px}
+.btn{border:0;border-radius:14px;padding:11px 15px;font-weight:900;font-size:14px;cursor:pointer;background:#eef2f7;color:#344054;text-decoration:none;display:inline-flex;align-items:center;gap:6px;font-family:inherit}
+.btn.main{background:linear-gradient(135deg,var(--c),var(--m));color:#fff;box-shadow:0 8px 20px rgba(235,0,139,.25)}
+.btn.main:disabled{opacity:.5;cursor:default;box-shadow:none}
+.btn.danger{background:#fef3f2;color:var(--r)}
+label{display:block;font-size:12px;font-weight:800;margin:12px 0 6px}
+input[type=text]{width:100%;border:1px solid #d0d5dd;border-radius:13px;padding:11px 12px;font-size:16px;font-family:inherit;color:inherit}
+input[type=text]:focus{outline:2px solid var(--c);border-color:transparent}
+.drop{display:block;border:2px dashed #b9c3d3;border-radius:18px;padding:26px 14px;text-align:center;cursor:pointer;background:#fbfcfe;transition:.15s}
+.drop:hover,.drop.over{border-color:var(--m);background:#fff7fc}.drop b{display:block;font-size:16px;margin:6px 0 3px}.drop span{font-size:12.5px;color:var(--u)}
+.drop input{display:none}
+.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}
+.pg{position:relative;border:1px solid var(--l);border-radius:14px;overflow:hidden;background:#f6f8fb}
+.pg img{width:100%;aspect-ratio:.75;object-fit:contain;display:block;background:#fff}
+.pg .n{position:absolute;top:6px;left:6px;background:var(--i);color:#fff;font-weight:900;font-size:12px;border-radius:999px;padding:3px 9px}
+.pg .new{position:absolute;top:6px;right:6px;background:var(--y);font-weight:900;font-size:11px;border-radius:999px;padding:3px 8px}
+.pg .acts{display:flex;justify-content:space-between;padding:6px}
+.pg .acts button{border:0;background:#fff;border-radius:10px;width:38px;height:34px;font-size:16px;font-weight:900;cursor:pointer;color:var(--i)}
+.pg .acts button.x{color:var(--r)}
+.pg .acts button:disabled{opacity:.3;cursor:default}
+.empty{padding:20px;text-align:center;color:var(--u);font-size:14px}
+.note{margin-top:12px;padding:10px 12px;border-radius:12px;background:#eef8fd;border:1px solid #bfe6f5;color:#0b5e7a;font-size:13px;font-weight:700;line-height:1.4}
+.note.warn{background:#fff6ed;border-color:#fed7aa;color:#9a3412}
+.note.good{background:#ecfdf3;border-color:#abefc6;color:var(--g)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--l);padding:12px 16px;z-index:30;box-shadow:0 -10px 30px rgba(23,32,51,.08)}
+.bar-in{max-width:980px;margin:auto;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.bar small{color:var(--u);font-weight:700}
+.qr{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.qr img{width:110px;height:110px;border-radius:10px;border:1px solid var(--l);background:#fff}
+.hidden{display:none!important}
+@media(max-width:520px){.logo{height:32px}.htitle span{display:none}.htitle b{font-size:15px}.back{padding:9px 10px;font-size:12px}.card{padding:16px}.pages{grid-template-columns:repeat(2,1fr)}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<link rel="stylesheet" href="estilo-tecni.css">
+</head><body>
+<header><div class="head"><a href="index.html"><img class="logo" src="logo.png" alt="Tecnigráficas"></a><div class="htitle"><b>★ Promo del mes</b><span>Lo que ve el cliente al escanear el QR de los folletos</span></div><button class="back" id="backToSystem" type="button">← Herramientas</button></div></header>
+<main>
+<section class="card">
+  <h1>El link nunca cambia</h1>
+  <p class="lead">Cambia aquí las páginas cada mes: el QR de los folletos sigue funcionando y muestra la promo nueva.</p>
+  <div class="linkbox"><code>sastecnigraficas.com/promo</code><a class="btn" href="https://sastecnigraficas.com/promo/" target="_blank" rel="noopener">👀 Ver como cliente</a><button class="btn" type="button" id="copyLink">📋 Copiar link</button></div>
+  <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:800;font-size:13px">QR para imprimir</summary>
+    <div class="qr" style="margin-top:10px"><img src="qr-promo.svg" alt="QR de sastecnigraficas.com/promo"><div><a class="btn" href="qr-promo.svg" download="QR promo del mes - Tecnigraficas.svg">⬇ QR en SVG (vector)</a><p class="lead" style="margin-top:8px;font-size:12.5px">Impreso, mínimo 2 × 2 cm, en negro sobre fondo claro.</p></div></div>
+  </details>
+</section>
+<section class="card">
+  <h1>Textos de arriba</h1>
+  <label for="title">Título</label><input type="text" id="title" maxlength="60" placeholder="Promo del mes">
+  <label for="subtitle">Frase corta (opcional)</label><input type="text" id="subtitle" maxlength="140" placeholder="Ej.: Precios especiales hasta el 31 de diciembre">
+</section>
+<section class="card">
+  <h1>Páginas</h1>
+  <p class="lead">Sube JPG, PNG o un PDF (cada hoja del PDF queda como una página). Se ven en el orden de abajo.</p>
+  <label class="drop" id="drop" style="margin-top:12px"><input type="file" id="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple><div style="font-size:30px">📄</div><b>Toca para agregar páginas</b><span>o arrastra aquí las imágenes o el PDF</span></label>
+  <div class="note hidden" id="working"></div>
+  <div class="pages" id="pages"></div>
+  <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn danger" type="button" id="clearAll">🗑 Empezar promo nueva (quitar todas)</button></div>
+</section>
+</main>
+<div class="bar"><div class="bar-in"><small id="status">Cargando…</small><button class="btn main" type="button" id="publish" disabled>🚀 Publicar en la página</button></div></div>
+<script>
+(async()=>{
+const SB_URL="https://kqrfcdfygskzhsdzzcze.supabase.co",SB_KEY="sb_publishable_KfkIr6TlW6ivuT5cD0g9Kg_EuZwDKJ9";
+const $=id=>document.getElementById(id);
+let db;
+try{
+  db=window.supabase.createClient(SB_URL,SB_KEY);
+  const {data:{session}}=await db.auth.getSession();
+  if(!session){location.replace("index.html#design");return}
+  document.documentElement.classList.add("auth-ready");
+}catch(e){console.error(e);location.replace("index.html#design");return}
+
+const pub=p=>`${SB_URL}/storage/v1/object/public/promo/${p.split("/").map(encodeURIComponent).join("/")}`;
+const MAX=1800;
+let pages=[],original=[],dirty=false;
+const say=(t,kind)=>{const w=$("working");w.className="note"+(kind?" "+kind:"");w.textContent=t;w.classList.toggle("hidden",!t)};
+const setDirty=v=>{dirty=v;$("publish").disabled=!v;$("status").textContent=v?"Tienes cambios sin publicar":"Todo publicado ✓"};
+
+$("backToSystem").onclick=()=>{if(dirty&&!confirm("Tienes cambios sin publicar. ¿Salir igual?"))return;location.href="index.html#design"};
+window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
+$("copyLink").onclick=async()=>{try{await navigator.clipboard.writeText("https://sastecnigraficas.com/promo");$("copyLink").textContent="✓ Copiado"}catch(e){prompt("Copia el link:","https://sastecnigraficas.com/promo")}};
+["title","subtitle"].forEach(id=>$(id).addEventListener("input",()=>setDirty(true)));
+
+function render(){
+  const box=$("pages");
+  if(!pages.length){box.innerHTML='<div class="empty" style="grid-column:1/-1">Todavía no hay páginas. La web dice “¡La nueva promo viene en camino!” y muestra los botones de WhatsApp.</div>';return}
+  box.innerHTML=pages.map((pg,k)=>`<div class="pg"><img src="${pg.blob?pg.url:pub(pg.p)}" alt="Página ${k+1}" loading="lazy"><span class="n">${k+1}</span>${pg.blob?'<span class="new">Nueva</span>':''}<div class="acts"><button type="button" data-mv="${k}" data-d="-1" ${k===0?"disabled":""} aria-label="Mover antes">◀</button><button type="button" class="x" data-rm="${k}" aria-label="Quitar">✕</button><button type="button" data-mv="${k}" data-d="1" ${k===pages.length-1?"disabled":""} aria-label="Mover después">▶</button></div></div>`).join("");
+}
+$("pages").addEventListener("click",e=>{
+  const mv=e.target.closest("[data-mv]"),rm=e.target.closest("[data-rm]");
+  if(mv){const k=+mv.dataset.mv,j=k+(+mv.dataset.d);[pages[k],pages[j]]=[pages[j],pages[k]];render();setDirty(true)}
+  if(rm){const k=+rm.dataset.rm;pages.splice(k,1);render();setDirty(true)}
+});
+$("clearAll").onclick=()=>{if(!pages.length)return;if(!confirm("¿Quitar todas las páginas para montar la promo nueva? (No se borra nada hasta que toques Publicar)"))return;pages=[];render();setDirty(true)};
+
+function canvasToBlob(cv){return new Promise(r=>cv.toBlob(r,"image/jpeg",.86))}
+async function fromImage(file){
+  const bmp=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=URL.createObjectURL(file)});
+  const sc=Math.min(1,MAX/Math.max(bmp.naturalWidth,bmp.naturalHeight));
+  const cv=document.createElement("canvas");cv.width=Math.round(bmp.naturalWidth*sc);cv.height=Math.round(bmp.naturalHeight*sc);
+  const cx=cv.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(bmp,0,0,cv.width,cv.height);URL.revokeObjectURL(bmp.src);
+  return {blob:await canvasToBlob(cv),w:cv.width,h:cv.height};
+}
+async function fromPdf(file,onPage){
+  if(!window.pdfjsLib)throw new Error("No cargó el lector de PDF. Revisa el internet y recarga.");
+  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,out=[];
+  for(let n=1;n<=pdf.numPages;n++){
+    onPage(n,pdf.numPages);
+    const pg=await pdf.getPage(n),v0=pg.getViewport({scale:1}),sc=MAX/Math.max(v0.width,v0.height),vp=pg.getViewport({scale:sc});
+    const cv=document.createElement("canvas");cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
+    const cx=cv.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,cv.width,cv.height);
+    await pg.render({canvasContext:cx,viewport:vp}).promise;
+    out.push({blob:await canvasToBlob(cv),w:cv.width,h:cv.height});
+  }
+  return out;
+}
+async function addFiles(list){
+  const files=[...list].filter(f=>/^image\/|pdf$/.test(f.type)||/\.pdf$/i.test(f.name));
+  if(!files.length){say("Ese archivo no sirve: sube JPG, PNG o PDF.","warn");return}
+  try{
+    for(const f of files){
+      if(f.type==="application/pdf"||/\.pdf$/i.test(f.name)){
+        const got=await fromPdf(f,(n,t)=>say(`Leyendo el PDF… hoja ${n} de ${t}`));
+        got.forEach(g=>pages.push({...g,url:URL.createObjectURL(g.blob)}));
+      }else{say(`Preparando ${f.name}…`);const g=await fromImage(f);pages.push({...g,url:URL.createObjectURL(g.blob)})}
+    }
+    say("");render();setDirty(true);
+  }catch(e){console.error(e);say("No se pudo leer el archivo: "+(e.message||e),"warn")}
+}
+$("file").addEventListener("change",e=>{addFiles(e.target.files);e.target.value=""});
+const drop=$("drop");
+drop.addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("over")});
+drop.addEventListener("dragleave",()=>drop.classList.remove("over"));
+drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("over");addFiles(e.dataTransfer.files)});
+
+$("publish").onclick=async()=>{
+  const btn=$("publish");btn.disabled=true;
+  try{
+    const stamp=new Date(),folder=`${stamp.getFullYear()}-${String(stamp.getMonth()+1).padStart(2,"0")}`;
+    const newOnes=pages.filter(p=>p.blob);let n=0;
+    for(const pg of newOnes){
+      n++;$("status").textContent=`Subiendo página ${n} de ${newOnes.length}…`;
+      const path=`${folder}/${Date.now()}-${Math.random().toString(36).slice(2,7)}.jpg`;
+      const {error}=await db.storage.from("promo").upload(path,pg.blob,{contentType:"image/jpeg",cacheControl:"31536000",upsert:false});
+      if(error)throw error;
+      URL.revokeObjectURL(pg.url);delete pg.blob;delete pg.url;pg.p=path;
+    }
+    $("status").textContent="Publicando…";
+    const row={title:$("title").value.trim()||"Promo del mes",subtitle:$("subtitle").value.trim()||null,pages:pages.map(({p,w,h})=>({p,w,h})),updated_at:new Date().toISOString()};
+    const {data,error}=await db.from("web_promo").update(row).eq("id",1).select("id");
+    if(error)throw error;
+    if(!data||!data.length)throw new Error("Tu usuario no tiene permiso para cambiar la promo (se necesita el permiso de manejar Productos).");
+    const keep=new Set(pages.map(p=>p.p)),gone=original.filter(p=>!keep.has(p));
+    if(gone.length)db.storage.from("promo").remove(gone).then(({error})=>{if(error)console.warn(error)});
+    original=[...keep];render();setDirty(false);
+    say("¡Listo! La promo ya está en sastecnigraficas.com/promo 🎉","good");
+    if(window.showToast)try{showToast("✅ Promo publicada")}catch(e){}
+  }catch(e){
+    console.error(e);render();btn.disabled=false;
+    $("status").textContent="No se pudo publicar";
+    say("No se pudo publicar: "+(e.message||e)+". Revisa el internet e intenta otra vez.","warn");
+  }
+};
+
+try{
+  const {data,error}=await db.from("web_promo").select("title,subtitle,pages").eq("id",1).maybeSingle();
+  if(error)throw error;
+  $("title").value=data?.title||"Promo del mes";$("subtitle").value=data?.subtitle||"";
+  pages=(Array.isArray(data?.pages)?data.pages:[]).filter(p=>p&&p.p).map(({p,w,h})=>({p,w,h}));
+  original=pages.map(p=>p.p);
+}catch(e){console.error(e);say("No se pudo cargar la promo actual. Recarga la página.","warn")}
+render();setDirty(false);
+window.__promoAdmin={get pages(){return pages}};
+})();
+</script>
+</body></html>

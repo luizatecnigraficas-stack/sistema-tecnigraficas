@@ -4337,7 +4337,7 @@
       const quick=[];
       if(!isT&&can&&!r.archived_at&&WO_NEXT[r.status])quick.push(`<button type="button" class="primary" onclick="window.woCBNext()">${WO_NEXT_TXT[r.status]}</button>`);
       if(isT&&can)quick.push(`<button type="button" class="${r.completed_at?"done":""}" onclick="window.woComplete('${r.id}')">${r.completed_at?"✓ Lista":"○ Marcar como lista"}</button>`);
-      {const ps=woRespOf(r);quick.push(`<button type="button" ${can?`onclick="window.woRespPick('${r.id}','${isT?"t":"o"}')"`:"disabled"}>👤 ${ps.length?escapeHTML(ps.map(woFirst).join(", ")):"Responsables"}</button>`)}
+      {const ps=woRespOf(r);quick.push(`<button type="button" onclick="window.woRespPick('${r.id}','${isT?"t":"o"}')">👤 ${ps.length?escapeHTML(ps.map(woFirst).join(", ")):"Responsables"}</button>`)}
       if(can)quick.push(`<button type="button" onclick="window.woCBDatePick()">🕒 Fecha</button>`);
       if(can)quick.push(`<button type="button" onclick="window.woCBFocus('cbAddItem')">☑ Checklist</button>`);
       if(!isT)quick.push(`<button type="button" onclick="window.woCloseCard();window.openWorkOrder('${r.id}')">📄 Pedido completo</button>`);
@@ -4924,11 +4924,11 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
       const b=woBoard&&woBoardById(woBoard);if(!b||$("productionStatusFilter").value){el.innerHTML="";el.hidden=true;return}el.hidden=false;
       const ps=woRespOf(b),can=hasPermission("work_orders.update");
       el.innerHTML=`<span class="wo-rlbl">👤 Responsable${ps.length===1?"":"s"}:</span>${ps.length?ps.map(p=>`<span class="wo-rpill"><i style="background:${woRC(p.id)}">${escapeHTML(woIni(p))}</i>${escapeHTML(woFirst(p))}</span>`).join(""):`<span class="wo-rnone">Nadie todavía</span>`}${can?`<button type="button" class="wo-redit" onclick="window.woRespPick('${b.id}')">${ps.length?"✏️ Cambiar":"＋ Asignar"}</button>`:""}`}
-    function woRespPick(id,kind){kind=kind||"b";const tbl={b:"production_boards",t:"production_tasks",o:"work_orders"}[kind];const b=kind==="b"?woBoardById(id):kind==="t"?(state.prodTasks||[]).find(x=>x.id===id):state.workOrders.find(x=>x.id===id);if(!b)return;const label=kind==="b"?"📁 "+b.name:kind==="t"?b.title:workOrderRecipient(b);if(!hasPermission("work_orders.update"))return showToast("No tienes permiso para cambiar esto");
+    function woRespPick(id,kind){kind=kind||"b";const tbl={b:"production_boards",t:"production_tasks",o:"work_orders"}[kind];const b=kind==="b"?woBoardById(id):kind==="t"?(state.prodTasks||[]).find(x=>x.id===id):state.workOrders.find(x=>x.id===id);if(!b)return;const label=kind==="b"?"📁 "+b.name:kind==="t"?b.title:workOrderRecipient(b);if(kind==="b"&&!hasPermission("work_orders.update"))return showToast("No tienes permiso para cambiar esto");
       let m=$("woRespModal");if(!m){m=document.createElement("div");m.id="woRespModal";m.className="modal-backdrop hidden";m.addEventListener("click",e=>{if(e.target===m)closeModal("woRespModal")});document.body.appendChild(m)}
       const sel=new Set(b.responsables||[]),team=state.woTeam||[];
       m.innerHTML=`<div class="modal" style="width:min(420px,100%)"><div class="modal-head"><div><h3>👤 Responsables</h3><small>${escapeHTML(label||"")} · toca a una o varias personas</small></div><button type="button" class="modal-close" onclick="closeModal('woRespModal')">×</button></div><div class="wo-rlist">${team.map(p=>`<label class="wo-ropt"><input type="checkbox" value="${p.id}"${sel.has(p.id)?" checked":""}><i style="background:${woRC(p.id)}">${escapeHTML(woIni(p))}</i><span>${escapeHTML(p.full_name||p.email)}</span></label>`).join("")||`<div class="empty">No hay personas en Usuarios.</div>`}</div><div class="modal-actions"><button type="button" class="btn secondary" onclick="closeModal('woRespModal')">Cancelar</button><button type="button" class="btn primary" id="woRespSave">Guardar</button></div></div>`;
-      $("woRespSave").onclick=async()=>{const ids=[...m.querySelectorAll("input:checked")].map(x=>x.value);const btn=$("woRespSave");btn.disabled=true;const {error}=await db.from(tbl).update({responsables:ids}).eq("id",id);btn.disabled=false;if(error)return alert(error.message);b.responsables=ids;closeModal("woRespModal");renderProduction();if(woCB&&!$("woCardModal").classList.contains("hidden"))woRenderCard();showToast(ids.length?"Responsables guardados":"Tablero sin responsables")};
+      $("woRespSave").onclick=async()=>{const ids=[...m.querySelectorAll("input:checked")].map(x=>x.value);const btn=$("woRespSave");btn.disabled=true;const {error}=await db.rpc("set_responsables",{p_kind:kind,p_id:id,p_ids:ids});btn.disabled=false;if(error)return alert(error.message);b.responsables=ids;closeModal("woRespModal");renderProduction();if(woCB&&!$("woCardModal").classList.contains("hidden"))woRenderCard();showToast(ids.length?"Responsables guardados":"Tablero sin responsables")};
       openModal("woRespModal")}
     Object.assign(window,{woRespPick});
     // V9.09: venta rápida, comprobantes y niveles de acceso
@@ -5456,7 +5456,7 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
       if(ordersRes.error){showToast("No fue posible cargar producción");return}
       state.workOrders=ordersRes.data||[];state.payments=paymentsRes.error?[]:(paymentsRes.data||[]);
       const ids=state.workOrders.filter(o=>o.status!=="cancelled").map(o=>o.id);state.productionItems=[];for(let i=0;i<ids.length;i+=150){const r=await db.from("work_order_items").select("work_order_id,quantity,unit,description,sort_order").in("work_order_id",ids.slice(i,i+150)).order("sort_order");if(!r.error)state.productionItems.push(...(r.data||[]))}
-      const [bRes,tRes,pRes]=await Promise.all([db.from("production_boards").select("*").order("created_at"),db.from("production_tasks").select("*").order("created_at"),db.from("profiles").select("id,full_name,email,active").order("full_name")]);state.woTeam=pRes.error?[]:(pRes.data||[]).filter(p=>p.active!==false);
+      const [bRes,tRes,pRes]=await Promise.all([db.from("production_boards").select("*").order("created_at"),db.from("production_tasks").select("*").order("created_at"),db.rpc("team_list")]);state.woTeam=pRes.error?[]:(pRes.data||[]);
       state.prodMissing=!!(bRes.error||tRes.error);state.prodBoards=bRes.error?[]:(bRes.data||[]);state.prodTasks=tRes.error?[]:(tRes.data||[]).map(t=>(t.__task=true,t));
       renderProduction();woLoadActivity();woRTStart()
     }
@@ -5477,7 +5477,7 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
       const can=hasPermission("work_orders.update"),f=hasPermission("payments.view")?orderFinancial(o):null;
       const menu=[`<button type="button" onclick="window.woOpenCard('${o.id}')">🗂 Abrir tarjeta</button>`,`<button type="button" onclick="window.openWorkOrder('${o.id}')">📄 Abrir pedido completo</button>`];
       if(can&&!o.archived_at&&o.status!=="cancelled"&&o.status!=="delivered")menu.push(woDateMenu(o.id,o.promised_date));
-      if(can)menu.push(`<button type="button" onclick="window.woRespPick('${o.id}','o')">👤 Responsables</button>`);
+      menu.push(`<button type="button" onclick="window.woRespPick('${o.id}','o')">👤 Responsables</button>`);
       if(can&&!o.archived_at&&WO_NEXT[o.status])menu.push(`<button type="button" onclick="window.changeWorkOrderStatus('${o.id}','${WO_NEXT[o.status]}')">${WO_NEXT_TXT[o.status]}</button>`);
       if(can&&!o.archived_at&&WO_PREV[o.status])menu.push(`<button type="button" onclick="window.changeWorkOrderStatus('${o.id}','${WO_PREV[o.status]}')">← Volver un paso</button>`);
       if(can&&o.status==="in_production")menu.push(`<button type="button" onclick="window.changeWorkOrderStatus('${o.id}','finishing')">✂ Marcar: en acabados</button>`);
@@ -5498,7 +5498,7 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
       const menu=[`<button type="button" onclick="window.woOpenCard('${key}')">🗂 Abrir tarjeta</button>`],lo=woOrderOf(t);
       if(lo){menu.push(`<button type="button" onclick="window.openWorkOrder('${lo.id}')">📄 Abrir pedido completo</button>`);if(hasPermission("payments.view"))menu.push(`<button type="button" onclick="window.openPaymentHistory('${lo.id}')">Ver pagos</button>`);if(hasPermission("payments.create")&&lo.status!=="cancelled"&&orderFinancial(lo).balance>.01)menu.push(`<button type="button" onclick="window.openPaymentModal('${lo.id}')">💵 Registrar abono</button>`)}
       if(can&&!t.archived_at)menu.push(woDateMenu(key,t.due_date));
-      if(can)menu.push(`<button type="button" onclick="window.woRespPick('${t.id}','t')">👤 Responsables</button>`);
+      menu.push(`<button type="button" onclick="window.woRespPick('${t.id}','t')">👤 Responsables</button>`);
       if(can)menu.push(`<button type="button" onclick="window.woComplete('${t.id}')">${t.completed_at?"○ Quitar “lista”":"✓ Marcar como lista"}</button>`);
       if(can&&t.archived_at)menu.push(`<hr><button type="button" onclick="window.woArchive(['${key}'],false)">↩ Sacar del archivo (volver al tablero)</button>`);
       if(can&&!t.archived_at){menu.push('<hr><small class="wo-menu-label">Mover a:</small>'+WO_COLS.filter(c=>c.k!==t.col).map(c=>`<button type="button" onclick="window.woMoveTo('${key}','${c.k}')">${c.t}</button>`).join(''));menu.push(woBoardMenu(key,t.board_id));menu.push(`<hr><button type="button" onclick="window.woArchive(['${key}'],true)">📦 Archivar</button>`)}

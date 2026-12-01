@@ -4298,16 +4298,18 @@
     function woApplyBg(){const bg=woResolveBg(woCurBg(woBoard))||WO_BG.algodon;const el=$("woShell");if(el)el.style.setProperty("--wo-bg",bg)}
     async function woSetColor(boardId,k){if(!woResolveBg(k))return;if(!boardId){try{localStorage.setItem("tecniWoBgGeneral",k)}catch(e){}woApplyBg();return}const b=woBoardById(boardId);if(!b)return;b.color=k;woApplyBg();const {error}=await db.from("production_boards").update({color:k}).eq("id",boardId);if(error)alert(error.message)}
     function woCollapse(k){woCollapsed.has(k)?woCollapsed.delete(k):woCollapsed.add(k);try{localStorage.setItem("tecniWoCollapsed",JSON.stringify([...woCollapsed]))}catch(e){}renderProduction()}
-    function woCompose(k,keep){
+    function woCompose(k,keep,prev){
       if(!hasPermission("work_orders.update")||state.prodMissing)return;
       if(woComposing&&woComposing!==k){const old=document.querySelector(`[data-composer="${woComposing}"]`);if(old)old.innerHTML=`<button type="button" class="wo-add" onclick="window.woCompose('${woComposing}')">＋ Añadir una tarjeta</button>`}
-      if(woCollapsed.has(k)){woCollapsed.delete(k);try{localStorage.setItem("tecniWoCollapsed",JSON.stringify([...woCollapsed]))}catch(e){}woComposing=k;return renderProduction()}
+      if(woCollapsed.has(k)){woCollapsed.delete(k);try{localStorage.setItem("tecniWoCollapsed",JSON.stringify([...woCollapsed]))}catch(e){}woComposing=k;renderProduction();const t=document.querySelector(`[data-composer="${k}"] textarea`);if(t)t.focus();return}
       const box=document.querySelector(`[data-composer="${k}"]`);if(!box)return;woComposing=k;
       box.innerHTML=`<textarea rows="2" placeholder="Escribe el nombre de la tarjeta…" aria-label="Nombre de la tarjeta nueva"></textarea><div class="acts"><button type="button" class="ok">Añadir tarjeta</button><button type="button" class="x" title="Cerrar">✕</button></div>`;
       const ta=box.querySelector("textarea"),go=()=>{const v=ta.value.trim();if(v)woQuickAdd(k,v);else ta.focus()};
       ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();go()}else if(e.key==="Escape"){e.preventDefault();woCloseCompose()}});
       box.querySelector(".ok").addEventListener("click",go);box.querySelector(".x").addEventListener("click",woCloseCompose);
-      ta.focus();const list=box.parentElement&&box.parentElement.querySelector(".wo-list");if(list&&!keep)list.scrollTop=list.scrollHeight;else if(list)list.scrollTop=list.scrollHeight
+      // V10.07: al redibujar el tablero (buscador, tiempo real) se conserva lo escrito y solo se enfoca si ya estaban escribiendo ahí
+      if(keep&&prev&&prev.val)ta.value=prev.val;
+      if(!keep||(prev&&prev.focus)){ta.focus();const list=box.parentElement&&box.parentElement.querySelector(".wo-list");if(list)list.scrollTop=list.scrollHeight}
     }
     function woCloseCompose(){const k=woComposing;woComposing="";const box=k&&document.querySelector(`[data-composer="${k}"]`);if(box)box.innerHTML=`<button type="button" class="wo-add" onclick="window.woCompose('${k}')">＋ Añadir una tarjeta</button>`}
     async function woQuickAdd(k,title){
@@ -4315,7 +4317,7 @@
       let pos=last&&last.board_position!=null?last.board_position+1024:null;
       const p={title,col:k,board_id:woBoard||null,board_position:pos};
       const r=await db.from("production_tasks").insert(p).select().single();if(r.error)return alert(r.error.message);
-      state.prodTasks.push(Object.assign(r.data,{__task:true}));woComposing=k;renderProduction()
+      state.prodTasks.push(Object.assign(r.data,{__task:true}));{const t=document.querySelector(`[data-composer="${k}"] textarea`);if(t)t.value=""}woComposing=k;renderProduction()
     }
     async function woComplete(id){
       const t=(state.prodTasks||[]).find(x=>x.id===id);if(!t||!hasPermission("work_orders.update"))return;
@@ -5563,8 +5565,9 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
       $("woTabs").innerHTML=cols.map(c=>`<button type="button" class="wo-tab${c.k===woTab?" on":""}" data-wotab="${c.k}">${c.t.split(" ")[0]} <b>${c.count}</b><span>${c.t.replace(/^\S+\s/,"")}</span></button>`).join("");
       const addBtn=k=>canUp&&!state.prodMissing?`<button type="button" class="wo-add" onclick="window.woNewTask('${k}')">＋ Añadir tarjeta</button>`:"";
       const lmenu=c=>`<span class="table-actions"><button class="row-menu-btn wo-lmenu" type="button" aria-label="Acciones de la lista" title="Acciones de la lista" onclick="window.toggleRowMenu(this)">⋯</button><span class="row-menu-source" hidden>${canUp&&!state.prodMissing?`<button type="button" onclick="window.woCompose('${c.k}')">＋ Añadir una tarjeta</button>`:""}${canUp&&c.rows.length?`<button type="button" onclick="window.woArchiveColumn('${c.k}')">📦 Archivar todas las tarjetas de esta lista</button>`:""}<button type="button" onclick="window.woCollapse('${c.k}')">↔ Contraer lista</button><hr><small class="wo-menu-label">${escapeHTML(c.k==="done"?(seePay?"Muestra los últimos 7 días y lo que todavía deben":"Muestra los últimos 7 días"):c.help)}</small></span></span>`;
+      const cBox=woComposing&&document.querySelector(`[data-composer="${woComposing}"]`),cTa=cBox&&cBox.querySelector("textarea"),cPrev={val:cTa?cTa.value:"",focus:!!(cBox&&cBox.contains(document.activeElement))};
       $("productionBody").innerHTML=cols.map(c=>woCollapsed.has(c.k)?`<section class="wo-col col-${c.k} collapsed${c.k===woTab?" on":""}" data-col="${c.k}" title="Abrir lista" onclick="window.woCollapse('${c.k}')"><header><strong>${c.t.replace(/^\S+\s/,"")}</strong><b>${c.count}</b></header><div class="wo-list"></div></section>`:`<section class="wo-col col-${c.k}${c.k===woTab?" on":""}" data-col="${c.k}"><header><strong>${c.t.replace(/^\S+\s/,"")}</strong><b>${c.count}</b>${lmenu(c)}</header><div class="wo-list">${c.folders.map(x=>woFolderCard(x.b,x.rows,c.k)).join("")}${c.rows.map(any).join("")}</div>${canUp&&!state.prodMissing?`<div class="tc-composer" data-composer="${c.k}"><button type="button" class="wo-add" onclick="window.woCompose('${c.k}')">＋ Añadir una tarjeta</button></div>`:""}</section>`).join("");
-      woDragInit();if(woComposing)woCompose(woComposing,true);
+      woDragInit();if(woComposing)woCompose(woComposing,true,cPrev);
     }
     async function cancelWorkOrder(id){const o=state.workOrders.find(x=>x.id===id);if(!o)return;if(!confirm(`¿Cancelar el pedido de ${workOrderRecipient(o)}? Úsalo cuando el cliente desistió y el trabajo ya no se hace. Se puede reactivar después.`))return;await changeWorkOrderStatus(id,"cancelled",null,true)}
     try{$("woTabs").addEventListener("click",e=>{const b=e.target.closest("[data-wotab]");if(!b)return;woTab=b.dataset.wotab;renderProduction()})}catch(e){}

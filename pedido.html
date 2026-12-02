@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rastrea tu pedido · Tecnigráficas</title>
+<meta name="description" content="Mira en qué paso va tu pedido de Tecnigráficas.">
+<meta property="og:title" content="Rastrea tu pedido 📦 Tecnigráficas">
+<meta property="og:description" content="Mira en qué paso va tu pedido, en tiempo real.">
+<meta property="og:image" content="https://sistema.sastecnigraficas.com/donfer-salta.webp">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--c:#00AEEF;--m:#EC008C;--y:#FFF200;--k:#1f2230;--mut:#6b7180;--line:#eceef3;--pink:#fde6f1;--r:26px}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--k);font-family:Jost,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body:before{content:"";position:fixed;inset:0 0 auto;height:8px;background:linear-gradient(90deg,var(--c) 0 33.3%,var(--m) 33.3% 66.6%,var(--y) 66.6%);z-index:5}
+.blob{position:fixed;right:-140px;top:-140px;width:380px;height:380px;border-radius:50%;background:#fff1f8;z-index:-1}
+.wrap{max-width:560px;margin:0 auto;padding:28px 18px 40px}
+h1,h2,h3,.f{font-family:Fredoka,"Arial Rounded MT Bold",sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header img{height:46px}
+.tag{background:var(--k);color:#fff;font-family:Fredoka;font-weight:600;font-size:13px;padding:8px 14px;border-radius:99px;white-space:nowrap}
+.hello{margin:26px 0 4px;font-size:30px;line-height:1.1}
+.sub{margin:0;color:var(--mut);font-size:16px}
+.sub b{color:var(--m)}
+.hero{position:relative;margin-top:22px;background:var(--pink);border-radius:var(--r);padding:22px 22px 22px 22px;display:grid;grid-template-columns:1fr 128px;gap:10px;align-items:end;overflow:hidden;min-height:170px}
+.hero.ok{background:#dcf7e8}.hero.ready{background:#fff8c2}.hero.stop{background:#f1f2f6}
+.hero .now{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.hero h2{margin:6px 0 8px;font-size:28px;line-height:1.08}
+.hero p{margin:0;font-size:15.5px;line-height:1.45;color:#3d4250}
+.hero img{width:128px;align-self:end;margin:-10px -8px -22px 0;filter:drop-shadow(0 6px 10px rgba(0,0,0,.08))}
+.hero .pulse{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--m);margin-right:7px;vertical-align:1px;animation:p 1.6s infinite}
+@keyframes p{0%{box-shadow:0 0 0 0 rgba(236,0,140,.5)}100%{box-shadow:0 0 0 12px rgba(236,0,140,0)}}
+.bar{margin:22px 4px 6px;height:14px;border-radius:99px;background:#eef0f5;overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--c),var(--m));transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+.card{margin-top:18px;border:2.5px solid var(--k);border-radius:var(--r);padding:20px 20px 8px}
+.card h3{margin:0 0 14px;font-size:21px}
+ol.steps{list-style:none;margin:0;padding:0}
+.steps li{position:relative;display:grid;grid-template-columns:40px 1fr;gap:12px;padding-bottom:18px}
+.steps li:not(:last-child):after{content:"";position:absolute;left:19px;top:40px;bottom:2px;width:2px;background:var(--line)}
+.steps li.done:not(:last-child):after{background:linear-gradient(var(--c),var(--m))}
+.steps .dot{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:19px;background:#f3f4f8;border:2px solid var(--line)}
+.steps li.done .dot{background:#e3f6fc;border-color:#bfe9f7}
+.steps li.cur .dot{background:var(--m);border-color:var(--m);box-shadow:0 0 0 5px rgba(236,0,140,.15)}
+.steps .t{font-family:Fredoka;font-weight:600;font-size:17px;margin-top:3px}
+.steps li:not(.done):not(.cur) .t{color:#a4a9b5}
+.steps .d{font-size:13.5px;color:var(--mut);margin-top:2px}
+.items{margin-top:18px;display:grid;gap:10px}
+.item{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);border-radius:18px;padding:12px 14px}
+.item .q{font-family:Fredoka;font-weight:700;background:#e3f6fc;color:#087393;border-radius:99px;padding:6px 12px;font-size:15px;white-space:nowrap}
+.item .n{font-weight:500;font-size:15.5px;line-height:1.3}
+.promise{margin-top:14px;font-size:15px;color:#3d4250;background:#f6f7fb;border-radius:16px;padding:12px 14px}
+.cta{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:22px;background:var(--k);color:#fff;text-decoration:none;font-family:Fredoka;font-weight:600;font-size:18px;padding:16px;border-radius:99px}
+.cta:active{transform:scale(.98)}
+.foot{margin-top:22px;text-align:center;color:var(--mut);font-size:13px;line-height:1.6}
+.state{text-align:center;padding:70px 10px}.state img{width:150px}.state h2{font-size:24px;margin:10px 0 6px}.state p{color:var(--mut);margin:0}
+.fade{animation:f .5s ease both}@keyframes f{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="blob"></div>
+<div class="wrap">
+  <header><img src="logo-web.webp" alt="Tecnigráficas"><span class="tag">📦 Rastrea tu pedido</span></header>
+  <main id="app"><div class="state"><img src="donfer-saluda.webp" alt=""><h2>Buscando tu pedido…</h2></div></main>
+</div>
+<script>
+(()=>{
+const BASE="https://kqrfcdfygskzhsdzzcze.supabase.co",KEY="sb_publishable_KfkIr6TlW6ivuT5cD0g9Kg_EuZwDKJ9";
+const WA="573122526244",ADDR="Cra 14 # 7A-12, Barrio Valencia, Popayán",HOURS="lunes a viernes de 8:00 a. m. a 1:00 p. m. y de 2:00 a 5:00 p. m.";
+const app=document.getElementById("app"),token=new URLSearchParams(location.search).get("t")||"";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const STEPS=[
+ {k:["pending_design"],e:"📥",t:"Pedido recibido",img:"donfer-saluda.webp",h:"¡Recibimos tu pedido!",p:"Ya está en la fila de diseño. Muy pronto empezamos a trabajar en él."},
+ {k:["waiting_approval"],e:"🎨",t:"En diseño",img:"donfer-disena.webp",h:"Estamos diseñando",p:"Estamos preparando tu diseño. Te lo enviaremos por WhatsApp para que lo revises y lo apruebes."},
+ {k:["approved"],e:"👍",t:"Diseño aprobado",img:"donfer-pulgar.webp",h:"¡Diseño aprobado!",p:"Todo listo con el diseño. Tu pedido entra a producción muy pronto."},
+ {k:["in_production","finishing"],e:"🖨️",t:"En producción",img:"donfer-asoma.webp",h:"Tu pedido está en producción",p:"Lo estamos imprimiendo y fabricando con mucho cuidado."},
+ {k:["ready"],e:"📦",t:"Listo para recoger",img:"donfer-salta.webp",h:"¡Tu pedido está listo!",p:`Puedes recogerlo en ${ADDR}, ${HOURS}`},
+ {k:["delivered"],e:"✅",t:"Entregado",img:"donfer-baila.webp",h:"¡Pedido entregado!",p:"Gracias por confiar en Tecnigráficas. ¡Esperamos que te encante!"}
+];
+const fmtDate=d=>d?new Date(d).toLocaleDateString("es-CO",{day:"numeric",month:"short",timeZone:"America/Bogota"}).replace(".",""):"";
+const fmtDay=d=>d?new Date(d+"T12:00:00").toLocaleDateString("es-CO",{weekday:"long",day:"numeric",month:"long"}):"";
+const qty=n=>Number(n||0).toLocaleString("es-CO",{maximumFractionDigits:2});
+function stateBox(img,h,p){app.innerHTML=`<div class="state fade"><img src="${img}" alt=""><h2>${h}</h2><p>${p}</p></div>`}
+async function load(){
+  if(!/^[0-9a-f-]{36}$/i.test(token))return stateBox("donfer-chat.webp","Este link no está completo","Pídenos de nuevo el link de tu pedido por WhatsApp.");
+  try{
+    const r=await fetch(BASE+"/rest/v1/rpc/track_order",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify({p_token:token})});
+    const o=await r.json();if(!r.ok)throw new Error();
+    if(!o)return stateBox("donfer-chat.webp","No encontramos este pedido","Revisa el link o escríbenos por WhatsApp.");
+    const sig=JSON.stringify(o);if(sig===app.dataset.sig)return;app.dataset.sig=sig;render(o);
+  }catch(e){if(!app.dataset.ok)stateBox("donfer-chat.webp","Ups, no pudimos cargar","Revisa tu internet e intenta otra vez.")}
+}
+function render(o){
+  app.dataset.ok="1";
+  const st=o.status,idx=STEPS.findIndex(s=>s.k.includes(st)),cancelled=st==="cancelled",paused=st==="paused";
+  const cur=idx<0?0:idx,step=STEPS[cur];
+  const name=String(o.contact||o.client||"").trim().split(/\s+/)[0];
+  const when=s=>{const hit=(o.history||[]).filter(h=>s.k.includes(h.status)).pop();return hit?fmtDate(hit.at):""};
+  let heroCls="",h=step.h,p=step.p,img=step.img;
+  if(st==="finishing")p="Le estamos dando los últimos toques: cortes, acabados y empaque.";
+  if(st==="ready")heroCls="ready";if(st==="delivered")heroCls="ok";
+  if(paused){heroCls="stop";h="Pedido en pausa";p="Tu pedido está detenido por ahora. Te escribiremos por WhatsApp para contarte cómo seguimos.";img="donfer-chat.webp"}
+  if(cancelled){heroCls="stop";h="Pedido cancelado";p="Este pedido fue cancelado. Si tienes dudas, escríbenos.";img="donfer-chat.webp"}
+  const pct=cancelled?0:Math.round(((paused&&idx<0?0:cur)+1)/STEPS.length*100);
+  const live=!cancelled&&!paused&&st!=="delivered";
+  const msg=encodeURIComponent(`Hola, Tecnigráficas 👋 Quiero preguntar por mi pedido ${o.order_number}.`);
+  app.innerHTML=`<div class="fade">
+    <h1 class="hello">Hola${name?`, ${esc(name)}`:""} 👋</h1>
+    <p class="sub">Pedido <b>${esc(o.order_number)}</b>${o.client&&o.client!==o.contact?` · ${esc(o.client)}`:""}</p>
+    <section class="hero ${heroCls}">
+      <div><div class="now">${live?'<span class="pulse"></span>':""}Así va tu pedido</div><h2>${esc(h)}</h2><p>${esc(p)}</p></div>
+      <img src="${img}" alt="Don Fer, la mascota de Tecnigráficas">
+    </section>
+    ${cancelled?"":`<div class="bar"><i id="bar"></i></div>`}
+    ${o.promised_date&&!["delivered","cancelled"].includes(st)?`<div class="promise">🗓️ Fecha estimada de entrega: <b>${esc(fmtDay(o.promised_date))}</b></div>`:""}
+    ${cancelled?"":`<section class="card"><h3>Paso a paso</h3><ol class="steps">${STEPS.map((s,i)=>{const cls=i<cur||(i===cur&&st==="delivered")?"done":i===cur?"cur":"";const d=i<=cur?when(s):"";return `<li class="${cls}"><span class="dot">${s.e}</span><div><div class="t">${s.t}</div>${d?`<div class="d">${esc(d)}</div>`:(i===cur?'<div class="d">Ahora mismo</div>':"")}</div></li>`}).join("")}</ol></section>`}
+    ${(o.items||[]).length?`<h3 style="margin:24px 0 0;font-size:21px">Tu pedido</h3><div class="items">${o.items.map(i=>`<div class="item"><span class="q">${esc(qty(i.quantity))}</span><span class="n">${esc(i.name)}</span></div>`).join("")}</div>`:""}
+    <a class="cta" href="https://wa.me/${WA}?text=${msg}" target="_blank" rel="noopener">💬 ¿Dudas? Escríbenos</a>
+    <div class="foot">Esta página se actualiza sola cuando tu pedido avanza.<br>Tecnigráficas · ${esc(ADDR)}<br>www.sastecnigraficas.com · @tecnigraficas.co</div>
+  </div>`;
+  const bar=document.getElementById("bar");if(bar)requestAnimationFrame(()=>setTimeout(()=>bar.style.width=pct+"%",80));
+}
+load();setInterval(()=>{if(!document.hidden)load()},60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,269 @@
+<!doctype html><html lang="es"><head><script src="reintentar.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<script src="avisos.js"></script>
+<title>Promocionales · Tecnigráficas</title>
+<style>
+:root{--c:#09acd8;--m:#eb008b;--y:#ffc400;--i:#172033;--u:#667085;--l:#e4e7ec;--g:#067647;--r:#b42318}
+*{box-sizing:border-box}html:not(.auth-ready) body{visibility:hidden}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--i);background:linear-gradient(145deg,#edfafe,#fff 43%,#fff1f8);min-height:100vh}
+header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--l)}
+.head{max-width:1100px;margin:auto;padding:10px 18px;display:flex;align-items:center;gap:14px}
+.logo{height:46px;max-width:220px;object-fit:contain}.htitle{flex:1;min-width:0}.htitle b{display:block;font-size:19px}.htitle span{font-size:12px;color:var(--u)}
+.back{background:#eef2f7;color:#344054;border:0;border-radius:12px;padding:11px 14px;font-weight:900;font-size:13px;cursor:pointer}
+main{max-width:1100px;margin:18px auto;padding:0 16px 80px;display:grid;gap:16px}
+.card{background:#fff;border-radius:22px;padding:18px;box-shadow:0 18px 50px rgba(23,32,51,.1)}
+h1{font-size:21px;margin:0 0 4px}.lead{margin:0;color:var(--u);font-size:14px;line-height:1.45}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+code{background:#fff1f8;color:var(--m);font-weight:900;font-size:14px;padding:8px 11px;border-radius:12px}
+.btn{border:0;border-radius:14px;padding:10px 14px;font-weight:900;font-size:13.5px;cursor:pointer;background:#eef2f7;color:#344054;text-decoration:none;display:inline-flex;align-items:center;gap:6px;font-family:inherit}
+.btn.main{background:linear-gradient(135deg,var(--c),var(--m));color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.stat{background:#f6f8fb;border-radius:14px;padding:10px 14px;font-size:12px;color:var(--u);font-weight:700}
+.stat b{display:block;font-size:20px;color:var(--i)}
+.note{margin-top:12px;padding:10px 12px;border-radius:12px;background:#eef8fd;border:1px solid #bfe6f5;color:#0b5e7a;font-size:13px;font-weight:700;line-height:1.4}
+.note.warn{background:#fff6ed;border-color:#fed7aa;color:#9a3412}.note.good{background:#ecfdf3;border-color:#abefc6;color:var(--g)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input[type=text],input[type=search],select,textarea{border:1px solid #d0d5dd;border-radius:12px;padding:10px 11px;font-size:15px;font-family:inherit;color:inherit;background:#fff}
+input[type=search]{flex:1;min-width:180px}
+textarea{width:100%;min-height:70px;resize:vertical}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:14px}
+.it{border:1px solid var(--l);border-radius:16px;overflow:hidden;background:#fff;cursor:pointer;display:flex;flex-direction:column;transition:.12s}
+.it:hover{border-color:var(--m);box-shadow:0 6px 18px rgba(235,0,139,.12)}
+.it .ph{aspect-ratio:1;background:#f6f8fb;display:flex;align-items:center;justify-content:center;padding:10px;position:relative}
+.it .ph img{max-width:100%;max-height:100%;object-fit:contain}
+.it.off .ph img{opacity:.35}
+.it .bd{padding:9px 10px;font-size:13px;display:grid;gap:3px}
+.it .bd b{font-size:13.5px;line-height:1.25}
+.it .bd small{color:var(--u);font-weight:700}
+.tag{position:absolute;left:8px;top:8px;font-size:10.5px;font-weight:900;border-radius:999px;padding:3px 8px;background:#d1fadf;color:var(--g)}
+.tag.no{background:#fee4e2;color:var(--r)}.tag.hid{background:#e4e7ec;color:#344054}
+.tag2{position:absolute;right:8px;top:8px;font-size:10.5px;font-weight:900;border-radius:999px;padding:3px 8px;background:#fff6ed;color:#9a3412}
+.more{display:block;margin:16px auto 0}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(23,32,51,.45);display:flex;align-items:center;justify-content:center;padding:14px}
+.box{width:min(100%,640px);max-height:94vh;overflow:auto;background:#fff;border-radius:22px;padding:18px;position:relative}
+.box h2{margin:0 0 10px;font-size:19px;padding-right:40px}
+.x{position:absolute;top:12px;right:12px;border:0;background:#eef2f7;border-radius:50%;width:36px;height:36px;font-size:18px;font-weight:900;cursor:pointer}
+label{display:block;font-size:12px;font-weight:800;margin:12px 0 5px}
+.box input[type=text],.box select{width:100%}
+.pbox{display:flex;gap:12px;align-items:center}
+.pbox .pv{width:120px;height:120px;border-radius:14px;background:#f6f8fb;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:0 0 auto}
+.pbox .pv img{max-width:100%;max-height:100%;object-fit:contain}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{border:1px solid #d0d5dd;background:#fff;border-radius:999px;padding:8px 12px;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit}
+.seg button.on{background:var(--i);color:#fff;border-color:var(--i)}
+.src{margin-top:14px;padding:10px 12px;border-radius:12px;background:#f6f8fb;font-size:12.5px;color:var(--u);line-height:1.5}
+.src b{color:var(--i)}
+.acts{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:16px}
+.hidden{display:none!important}
+@media(max-width:520px){.logo{height:32px}.htitle span{display:none}.htitle b{font-size:15px}.list{grid-template-columns:repeat(2,1fr)}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3"></script>
+<link rel="stylesheet" href="estilo-tecni.css">
+</head><body>
+<header><div class="head"><a href="index.html"><img class="logo" src="logo.png" alt="Tecnigráficas"></a><div class="htitle"><b>🎁 Productos promocionales</b><span>Lo que ve el cliente en sastecnigraficas.com/promocionales</span></div><button class="back" id="backToSystem" type="button">← Herramientas</button></div></header>
+<main>
+<section class="card">
+  <h1>Catálogo de promocionales</h1>
+  <p class="lead">Los clientes ven nombre, foto, medidas y si está <b>Disponible</b> o <b>Agotado</b>. Nunca ven precios ni el proveedor. Arman su lista y la mandan por WhatsApp a Mara o a Luiza.</p>
+  <div class="row"><code>sastecnigraficas.com/promocionales</code><a class="btn" href="https://sastecnigraficas.com/promocionales/" target="_blank" rel="noopener">👀 Ver como cliente</a><button class="btn" type="button" id="copyLink">📋 Copiar link</button><button class="btn main" type="button" id="newBtn">＋ Producto nuevo</button></div>
+  <div class="stats" id="stats"></div>
+</section>
+<section class="card">
+  <h1>Disponibilidad</h1>
+  <p class="lead">Todos los días a las 6 a. m. el sistema revisa solo la tienda del proveedor y pone <b>Agotado</b> o <b>Disponible</b>. También puedes revisar ahora.</p>
+  <div class="row"><button class="btn main" type="button" id="syncBtn">🔄 Revisar disponibilidad ahora</button><span class="lead" id="lastSync">—</span></div>
+  <div class="note hidden" id="syncMsg"></div>
+</section>
+<section class="card">
+  <div class="filters"><input type="search" id="q" placeholder="Buscar por nombre, REF o nombre del proveedor…"><select id="cat"><option value="">Todas las categorías</option></select><select id="fil"><option value="">Todos</option><option value="agot">Agotados</option><option value="hid">Ocultos</option><option value="manual">Disponibilidad manual</option><option value="nolink">Sin enlazar al proveedor</option><option value="nofoto">Sin foto</option></select></div>
+  <div class="list" id="list"></div>
+  <button class="btn more hidden" id="more" type="button">Ver más</button>
+</section>
+</main>
+
+<div class="modal hidden" id="edM"><div class="box">
+  <button class="x" type="button" id="edClose" aria-label="Cerrar">×</button>
+  <h2 id="edT">Editar producto</h2>
+  <div class="pbox"><div class="pv" id="edPv"></div><div><label class="btn" style="margin:0">📷 Cambiar foto<input type="file" id="edFile" accept="image/*" hidden></label><p class="lead" style="font-size:12px;margin-top:6px">Mejor con fondo blanco o transparente. Se achica sola.</p></div></div>
+  <label for="edName">Nombre (el que ve el cliente)</label><input type="text" id="edName" maxlength="80">
+  <label for="edDesc">Descripción</label><textarea id="edDesc" maxlength="400"></textarea>
+  <label for="edSpecs">Medidas</label><input type="text" id="edSpecs" maxlength="140" placeholder="Ancho 10 cm · Alto 15 cm">
+  <label for="edCat">Categoría</label><select id="edCat"></select>
+  <label>¿Disponible?</label>
+  <div class="seg" id="edStock"><button type="button" data-v="auto">🔄 Automático (según proveedor)</button><button type="button" data-v="si">✅ Siempre disponible</button><button type="button" data-v="no">⛔ Agotado</button></div>
+  <label>¿Se ve en la página?</label>
+  <div class="seg" id="edVis"><button type="button" data-v="1">👁 Sí, se ve</button><button type="button" data-v="0">🙈 Oculto</button></div>
+  <div class="src" id="edSrc"></div>
+  <div class="note hidden" id="edMsg"></div>
+  <div class="acts"><button class="btn" type="button" id="edDel" style="color:var(--r)">🗑 Borrar</button><button class="btn main" type="button" id="edSave">💾 Guardar</button></div>
+</div></div>
+
+<script>
+(async()=>{
+const SB_URL="https://kqrfcdfygskzhsdzzcze.supabase.co",SB_KEY="sb_publishable_KfkIr6TlW6ivuT5cD0g9Kg_EuZwDKJ9";
+const WEB="https://sastecnigraficas.com";
+const PREF={"Agendas y libretas":"AG","Bolsas":"BO","Termos y botellas":"TE","Vasos y mugs":"VA","Oficina y colegio":"OF","Morrales y maletas":"MO","Cuidado personal":"CP","Hogar y cocina":"HO","Para sublimar":"SU","Herramientas y linternas":"HE","Sombrillas":"SO","Tecnología":"TC","Llaveros":"LL","Alcancías":"AL","Identificación":"ID","Gorras":"GO","Avisos y exhibición":"PU"};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+const img=p=>!p?"":p.startsWith("/")?WEB+p:p.startsWith("http")?p:`${SB_URL}/storage/v1/object/public/promocionales/${p}`;
+let db,items=[],src={},shown=60,cur=null,newPhoto=null;
+try{
+  db=window.supabase.createClient(SB_URL,SB_KEY);
+  const {data:{session}}=await db.auth.getSession();
+  if(!session){location.replace("index.html#calculators");return}
+  document.documentElement.classList.add("auth-ready");
+}catch(e){console.error(e);location.replace("index.html#calculators");return}
+$("backToSystem").onclick=()=>location.href="index.html#calculators";
+$("copyLink").onclick=async()=>{try{await navigator.clipboard.writeText(WEB+"/promocionales");$("copyLink").textContent="✓ Copiado"}catch(e){prompt("Copia el link:",WEB+"/promocionales")}};
+
+async function load(){
+  const [a,b]=await Promise.all([
+    db.from("web_promocionales").select("*").order("category").order("sort").range(0,1999),
+    db.from("promocionales_fuente").select("*").range(0,1999)
+  ]);
+  if(a.error){$("list").innerHTML=`<p class="lead">No se pudo cargar: ${esc(a.error.message)}. ¿Tienes permiso para administrar productos?</p>`;return}
+  items=a.data||[];src={};(b.data||[]).forEach(s=>src[s.product_id]=s);
+  const cats=[...new Set(items.map(p=>p.category))];
+  const allCats=[...new Set([...Object.keys(PREF),...cats])];
+  $("cat").innerHTML=`<option value="">Todas las categorías</option>`+cats.map(c=>`<option>${esc(c)}</option>`).join("");
+  $("edCat").innerHTML=allCats.map(c=>`<option>${esc(c)}</option>`).join("");
+  stats();render();lastSync();
+}
+function stats(){
+  const v=items.filter(p=>p.visible),d=v.filter(p=>p.available).length;
+  const nl=items.filter(p=>!src[p.id]?.source_handle).length;
+  $("stats").innerHTML=`<div class="stat"><b>${v.length}</b>en la página</div><div class="stat"><b>${d}</b>disponibles</div><div class="stat"><b>${v.length-d}</b>agotados</div><div class="stat"><b>${items.length-v.length}</b>ocultos</div><div class="stat"><b>${nl}</b>sin enlazar al proveedor</div>`;
+}
+function filtered(){
+  const w=norm($("q").value).split(/\s+/).filter(Boolean),c=$("cat").value,f=$("fil").value;
+  return items.filter(p=>{
+    const s=src[p.id];
+    if(c&&p.category!==c)return false;
+    if(f==="agot"&&p.available)return false;if(f==="hid"&&p.visible)return false;if(f==="manual"&&p.auto_stock)return false;
+    if(f==="nolink"&&s?.source_handle)return false;if(f==="nofoto"&&p.photo)return false;
+    const t=norm(`${p.name} ${p.code} ${p.description} ${s?.source_name||""}`);return w.every(x=>t.includes(x));
+  });
+}
+function render(){
+  const r=filtered();
+  $("list").innerHTML=r.slice(0,shown).map(p=>`<div class="it${p.visible?"":" off"}" data-id="${p.id}"><div class="ph">${p.photo?`<img src="${esc(img(p.photo))}" loading="lazy" alt="">`:"<span style='font-size:34px'>🎁</span>"}
+    <span class="tag${!p.visible?" hid":p.available?"":" no"}">${!p.visible?"Oculto":p.available?"Disponible":"Agotado"}</span>${p.auto_stock?"":`<span class="tag2">Manual</span>`}</div>
+    <div class="bd"><b>${esc(p.name)}</b><small>${esc(p.code)} · ${esc(p.category)}</small></div></div>`).join("")||`<p class="lead">No hay productos con ese filtro.</p>`;
+  $("more").classList.toggle("hidden",r.length<=shown);
+}
+let t;$("q").oninput=()=>{clearTimeout(t);t=setTimeout(()=>{shown=60;render()},180)};
+$("cat").onchange=$("fil").onchange=()=>{shown=60;render()};
+$("more").onclick=()=>{shown+=60;render()};
+$("list").onclick=e=>{const c=e.target.closest(".it");if(c)openEd(items.find(p=>p.id==c.dataset.id))};
+
+// ---------- Edición ----------
+const seg=(id,v)=>$(id).querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+const segVal=id=>$(id).querySelector("button.on")?.dataset.v;
+["edStock","edVis"].forEach(id=>$(id).onclick=e=>{const b=e.target.closest("button");if(b)seg(id,b.dataset.v)});
+const msg=(t,k)=>{const m=$("edMsg");m.className="note"+(k?" "+k:"");m.textContent=t;m.classList.toggle("hidden",!t)};
+function openEd(p){
+  cur=p||null;newPhoto=null;msg("");
+  $("edT").textContent=p?`Editar ${p.code}`:"Producto nuevo";
+  $("edName").value=p?.name||"";$("edDesc").value=p?.description||"";$("edSpecs").value=p?.specs||"";
+  $("edCat").value=p?.category||$("cat").value||"Termos y botellas";
+  $("edPv").innerHTML=p?.photo?`<img src="${esc(img(p.photo))}" alt="">`:"<span style='font-size:40px'>🎁</span>";
+  seg("edStock",!p||p.auto_stock?(p?"auto":"si"):p.available?"si":"no");seg("edVis",!p||p.visible?"1":"0");
+  const s=p&&src[p.id];
+  $("edSrc").innerHTML=!p?"Producto propio (no está en la lista del proveedor): la disponibilidad la manejas tú.":s?`<b>Solo para nosotros:</b> en el catálogo del proveedor es <b>${esc(s.source_name)}</b>${s.source_page?` (página ${s.source_page})`:""}.<br>${s.source_handle?`Enlazado a su tienda ✓ · allá está <b>${s.last_available?"disponible":"agotado"}</b>${s.last_seen?` (revisado ${new Date(s.last_seen).toLocaleDateString("es-CO",{day:"numeric",month:"short"})})`:""}.`:"⚠ No lo encontramos en su tienda, así que no se actualiza solo. Revisa si sigue existiendo."}`:"Producto propio: la disponibilidad la manejas tú.";
+  $("edDel").classList.toggle("hidden",!p);
+  $("edM").classList.remove("hidden");document.body.style.overflow="hidden";
+}
+function closeEd(){$("edM").classList.add("hidden");document.body.style.overflow="";cur=null}
+$("edClose").onclick=closeEd;$("edM").addEventListener("click",e=>{if(e.target.id==="edM")closeEd()});
+$("newBtn").onclick=()=>openEd(null);
+$("edFile").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{
+    const bm=await createImageBitmap(f);const k=Math.min(1,800/Math.max(bm.width,bm.height));
+    const cv=document.createElement("canvas");cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);
+    newPhoto=await new Promise(r=>cv.toBlob(r,"image/webp",.85));
+    $("edPv").innerHTML=`<img src="${URL.createObjectURL(newPhoto)}" alt="">`;
+  }catch(err){console.error(err);msg("No se pudo leer esa imagen. Prueba con JPG o PNG.","warn")}
+};
+$("edSave").onclick=async()=>{
+  const name=$("edName").value.trim();if(!name)return msg("Ponle un nombre.","warn");
+  const b=$("edSave");b.disabled=true;msg("Guardando…");
+  try{
+    const st=segVal("edStock"),cat=$("edCat").value;
+    const row={name,description:$("edDesc").value.trim()||null,specs:$("edSpecs").value.trim()||null,category:cat,
+      visible:segVal("edVis")==="1",auto_stock:st==="auto",updated_at:new Date().toISOString()};
+    if(st!=="auto")row.available=st==="si";
+    let p=cur;
+    if(!p){
+      const pre=PREF[cat]||"PR";const nums=items.filter(x=>x.code.startsWith(pre+"-")).map(x=>parseInt(x.code.split("-")[1])||0);
+      const code=`${pre}-${String(Math.max(0,...nums)+1).padStart(3,"0")}`;
+      const maxSort=Math.max(0,...items.filter(x=>x.category===cat).map(x=>x.sort||0));
+      const {data,error}=await db.from("web_promocionales").insert({...row,code,sort:maxSort+1,available:row.available??true}).select().single();
+      if(error)throw error;p=data;items.push(p);
+    }
+    if(newPhoto){
+      const path=`${p.code.toLowerCase()}-${Date.now()}.webp`;
+      const up=await db.storage.from("promocionales").upload(path,newPhoto,{contentType:"image/webp",upsert:true});
+      if(up.error)throw up.error;
+      const old=p.photo;row.photo=path;
+      if(old&&!old.startsWith("/")&&!old.startsWith("http"))db.storage.from("promocionales").remove([old]).then(()=>{});
+    }
+    const {data,error}=await db.from("web_promocionales").update(row).eq("id",p.id).select().single();
+    if(error)throw error;
+    Object.assign(items.find(x=>x.id===p.id),data);
+    stats();render();closeEd();if(window.showToast)try{showToast("✅ Guardado. Ya se ve en la página")}catch(e){}
+  }catch(e){console.error(e);msg("No se pudo guardar: "+(e.message||e),"warn")}
+  b.disabled=false;
+};
+$("edDel").onclick=async()=>{
+  if(!cur||!confirm(`¿Borrar "${cur.name}" (${cur.code})? Si solo quieres que no se vea, mejor márcalo como Oculto.`))return;
+  const {error}=await db.from("web_promocionales").delete().eq("id",cur.id);
+  if(error)return msg("No se pudo borrar: "+error.message,"warn");
+  items=items.filter(x=>x.id!==cur.id);stats();render();closeEd();
+};
+
+// ---------- Disponibilidad ----------
+async function lastSync(){
+  const {data}=await db.from("promocionales_sync").select("*").order("ran_at",{ascending:false}).limit(1).maybeSingle();
+  if(!data){$("lastSync").textContent="Todavía no se ha revisado.";return}
+  const when=new Date(data.ran_at).toLocaleString("es-CO",{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+  $("lastSync").textContent=data.error?`Última revisión (${when}): no se pudo — ${data.error}`:`Última revisión: ${when} · ${data.changed} cambio${data.changed===1?"":"s"}`;
+}
+const sMsg=(t,k)=>{const m=$("syncMsg");m.className="note"+(k?" "+k:"");m.textContent=t;m.classList.toggle("hidden",!t)};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function fromBrowser(){
+  // 1) Intenta leer la tienda directo desde este computador
+  const {data:cfg}=await db.from("promocionales_config").select("v").eq("k","tienda").maybeSingle();
+  if(!cfg?.v)throw new Error("sin tienda");
+  const out=[];
+  for(let g=1;g<=8;g++){
+    const r=await fetch(`${cfg.v}/products.json?limit=250&page=${g}`);if(!r.ok)throw new Error("HTTP "+r.status);
+    const ps=(await r.json()).products||[];
+    ps.forEach(p=>out.push({handle:p.handle,title:p.title,sku:p.variants?.[0]?.sku||"",available:(p.variants||[]).some(v=>v.available)}));
+    if(ps.length<250)break;await wait(600);
+  }
+  return out;
+}
+$("syncBtn").onclick=async()=>{
+  const b=$("syncBtn");b.disabled=true;sMsg("Revisando la tienda del proveedor… (puede tardar un minuto)");
+  try{
+    let res;
+    try{
+      const list=await fromBrowser();
+      const r=await db.rpc("promocionales_aplicar",{p:list});if(r.error)throw r.error;res=r.data;
+    }catch(e){
+      console.warn("Desde el navegador no se pudo, se intenta desde el servidor",e);
+      for(let g=0;g<8;g++){const r=await db.rpc("promocionales_pedir");if(r.error)throw r.error;if(!r.data)break;sMsg(`Revisando la tienda del proveedor… página ${r.data}`);await wait(6000)}
+      for(let k=0;k<12;k++){const r=await db.rpc("promocionales_procesar");if(r.error)throw r.error;res=r.data;if(!res?.pending)break;await wait(5000)}
+    }
+    if(res?.ok){sMsg(`Listo ✓ Se revisaron ${res.supplier_total} productos del proveedor. Cambiaron ${res.changed}.`,"good");await load()}
+    else sMsg("No se pudo revisar ahora: "+(res?.msg||"la tienda no respondió")+". Mañana a las 6 a. m. se vuelve a intentar solo.","warn");
+  }catch(e){console.error(e);sMsg("No se pudo revisar: "+(e.message||e),"warn")}
+  b.disabled=false;lastSync();
+};
+load();
+})();
+</script>
+</body></html>

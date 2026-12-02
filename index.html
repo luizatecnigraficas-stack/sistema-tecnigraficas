@@ -1240,6 +1240,7 @@
       <div class="content">
         <section class="view active" id="view-dashboard">
           <div class="today-head"><img class="today-don" src="donfer-saluda.webp" alt="" width="74" height="73"><div><h2 id="todayGreeting">¡Hola!</h2><p id="todayDate"></p></div></div>
+          <div id="onlineAccepts"></div>
           <div class="today-grid">
             <button type="button" class="today-tile in hidden" id="todayInTile" data-go="finance"><span class="tt-label">💵 Entró hoy</span><strong id="todayIn">—</strong><small id="todayOut">&nbsp;</small></button>
             <button type="button" class="today-tile deliver hidden" id="todayDeliverTile" data-go="production"><span class="tt-label">🚚 Para entregar hoy y mañana</span><strong id="todayDeliver">—</strong><small id="todayLate">&nbsp;</small></button>
@@ -2462,6 +2463,7 @@
         canPay?db.from("client_account_balances").select("client_account_id,client_id,client_name,label,balance,status"):none
       ]);
       renderRecent(recentRes.data||[]);renderUpcomingSpecialDates(specialDatesRes.data||[]);
+      if(hasPermission("quotes.view")){db.from("quotes").select("id,quote_number,client_name,accepted_online_name,accepted_online_at").gte("accepted_online_at",new Date(Date.now()-3*864e5).toISOString()).order("accepted_online_at",{ascending:false}).limit(5).then(({data})=>{const box=$("onlineAccepts");if(!box)return;box.innerHTML=(data||[]).map(q=>`<button type="button" class="today-row" data-go="production" style="background:#dcf7e8;border-radius:14px;padding:12px 14px;margin-bottom:10px;border:0"><span style="font-size:22px">🎉</span><span><strong>${escapeHTML(q.accepted_online_name||q.client_name||"Un cliente")} aprobó en línea la ${escapeHTML(q.quote_number)}</strong><small>${escapeHTML(q.client_name||"")} · ${escapeHTML(new Date(q.accepted_online_at).toLocaleString("es-CO",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}))} · ya está en Producción → Por diseñar</small></span></button>`).join("")})}
       $("todayInTile").classList.add("hidden"); /* V9.99: Inicio sin totales de plata */
       if(canFin&&!movRes.error){const rows=(movRes.data||[]).filter(m=>!m.is_voided),sum=t=>rows.filter(m=>t.includes(m.movement_type)).reduce((a,m)=>a+numberValue(m.amount),0);$("todayIn").textContent=formatCOP(sum(["income"]));$("todayOut").textContent=`Salió ${formatCOP(sum(["expense","purchase"]))}`}
       const orders=(ordersRes.data||[]).filter(o=>!["cancelled","delivered"].includes(o.status)&&!o.archived_at);
@@ -2675,7 +2677,7 @@
         return headerMatch||matchingItemsByQuote.has(q.id)
       });
       $("quotesBody").innerHTML=rows.length?rows.map(q=>{
-        const actions=[`<button class="mini" onclick="window.viewQuote('${q.id}')">Ver</button>`,`<button class="mini" onclick="window.openQuote('${q.id}')">Editar</button>`,`<button class="mini" onclick="window.downloadQuote('${q.id}')">Descargar PDF</button>`];
+        const actions=[`<button class="mini" onclick="window.viewQuote('${q.id}')">Ver</button>`,`<button class="mini" onclick="window.openQuote('${q.id}')">Editar</button>`,`<button class="mini" onclick="window.downloadQuote('${q.id}')">Descargar PDF</button>`];if(q.status!=="cancelled")actions.push(`<button class="mini" title="Enviar link para que el cliente vea y apruebe la cotización" onclick="window.sendQuoteLink('${q.id}')">🔗 Link</button>`);
         const linkedOrder=state.workOrders.find(o=>o.quote_id===q.id);
         if(linkedOrder&&hasPermission("work_orders.view"))actions.push(`<button class="mini success" onclick="window.openWorkOrder('${linkedOrder.id}')">${escapeHTML(linkedOrder.order_number)}</button>`);
         else if(q.status==="approved"&&hasPermission("work_orders.create"))actions.push(`<button class="mini success" onclick="window.startWorkOrderFromQuote('${q.id}')">Crear orden</button>`);
@@ -5647,6 +5649,14 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
     async function sendCollectMessage(accountId){
       const a=(state.collectAccounts||[]).find(x=>x.client_account_id===accountId);if(!a)return;const {phone,first}=await clientWhatsApp(a.client_id);
       openWhatsApp(phone,`🧾 *Tecnigráficas · Saldo pendiente*\n\nHola${first?`, ${first}`:""} 👋 Te recordamos que tienes un saldo pendiente de *${formatCOP(a.balance)}*${a.label?` (${a.label})`:""}${a.client_name&&!first?` a nombre de ${a.client_name}`:""}.\n\nPuedes pagarlo a la llave Bre-B *@tecnigraficas*. Si quieres, te enviamos el estado de cuenta con el detalle.\n\nSi ya realizaste el pago, ¡muchas gracias! Ignora este mensaje 💛`)}
+    const QUOTE_URL="https://sistema.sastecnigraficas.com/cotizacion";
+    async function sendQuoteLink(id){
+      const {data:q,error}=await db.from("quotes").select("id,quote_number,public_token,status,client_id,contact_name,person_name,client_name,contact_phone,person_phone,company_phone,client_phone,total").eq("id",id).maybeSingle();if(error||!q)return alert(error?.message||"No encontré la cotización");
+      const url=`${QUOTE_URL}?t=${q.public_token}`,first=String(q.contact_name||q.person_name||"").trim().split(/\s+/)[0];
+      let phone=waNumber(q.contact_phone||q.person_phone||q.client_phone||q.company_phone);if(!phone&&q.client_id)phone=(await clientWhatsApp(q.client_id)).phone;
+      const text=q.status==="approved"?`📄 *Tecnigráficas · Cotización ${q.quote_number}*\n\nHola${first?`, ${first}`:""} 👋 Aquí tienes tu cotización aprobada, con el detalle y cómo pagar el abono:\n${url}\n\nGracias por confiar en nosotros 💛`:`📄 *Tecnigráficas · Cotización ${q.quote_number}*\n\nHola${first?`, ${first}`:""} 👋 Te compartimos tu cotización. Desde este link la puedes revisar y, si te gusta, aprobarla con un clic ✅\n${url}\n\nCualquier duda, aquí estamos. ¡Gracias por elegirnos! 💛`;
+      openWhatsApp(phone,text)}
+    window.sendQuoteLink=sendQuoteLink;
     window.sendGreeting=sendGreeting;window.sendCollectMessage=sendCollectMessage;
     function afterOrderStatusChange(order,status){
       if(!order)return;const who=order.client_name||"El cliente";

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tu cotización · Tecnigráficas</title>
+<meta name="description" content="Revisa tu cotización de Tecnigráficas y apruébala con un clic.">
+<meta property="og:title" content="Tu cotización de Tecnigráficas ✨">
+<meta property="og:description" content="Revísala y apruébala con un clic.">
+<meta property="og:image" content="https://sistema.sastecnigraficas.com/donfer-pulgar.webp">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--c:#00AEEF;--m:#EC008C;--y:#FFF200;--k:#1f2230;--mut:#6b7180;--line:#eceef3;--pink:#fde6f1;--r:26px}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--k);font-family:Jost,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body:before{content:"";position:fixed;inset:0 0 auto;height:8px;background:linear-gradient(90deg,var(--c) 0 33.3%,var(--m) 33.3% 66.6%,var(--y) 66.6%);z-index:5}
+.blob{position:fixed;right:-140px;top:-140px;width:380px;height:380px;border-radius:50%;background:#fff1f8;z-index:-1}
+.wrap{max-width:600px;margin:0 auto;padding:28px 18px 48px}
+h1,h2,h3,.f{font-family:Fredoka,"Arial Rounded MT Bold",sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header img{height:46px}
+.tag{background:var(--k);color:#fff;font-family:Fredoka;font-weight:600;font-size:13px;padding:8px 14px;border-radius:99px;white-space:nowrap}
+.hello{margin:26px 0 4px;font-size:30px;line-height:1.1}
+.sub{margin:0;color:var(--mut);font-size:15.5px;line-height:1.5}.sub b{color:var(--m)}
+.intro{margin-top:16px;background:var(--pink);border-radius:var(--r);padding:18px 20px;font-size:15.5px;line-height:1.5;color:#3d4250;display:grid;grid-template-columns:1fr 92px;gap:8px;align-items:end;overflow:hidden}
+.intro img{width:92px;margin:0 -6px -18px 0}
+h3.t{margin:26px 0 12px;font-size:22px}
+.item{border:1.5px solid var(--line);border-radius:22px;padding:16px;margin-bottom:12px}
+.item.alt{border-style:dashed;background:#fafbfd}
+.item .top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.item .n{font-family:Fredoka;font-weight:600;font-size:18px;line-height:1.2}
+.item .p{font-family:Fredoka;font-weight:700;font-size:19px;white-space:nowrap}
+.item .q{margin-top:6px;font-size:14px;color:var(--mut)}
+.item .alt-tag{display:inline-block;margin-bottom:6px;font-size:12px;font-weight:600;background:#fff3c4;color:#7a5b00;border-radius:99px;padding:3px 10px}
+.item details{margin-top:8px}.item summary{cursor:pointer;color:var(--m);font-weight:600;font-size:14px}
+.item .d{white-space:pre-line;font-size:14.5px;line-height:1.5;color:#3d4250;margin-top:8px}
+.totals{border:2.5px solid var(--k);border-radius:var(--r);padding:18px 20px;margin-top:6px}
+.row{display:flex;justify-content:space-between;font-size:16px;padding:4px 0;color:#3d4250}
+.row.big{font-family:Fredoka;font-weight:700;font-size:26px;color:var(--k);padding-top:10px;margin-top:6px;border-top:1.5px dashed var(--line)}
+.small{font-size:13px;color:var(--mut);margin-top:8px;line-height:1.5}
+.box{margin-top:22px;border-radius:var(--r);padding:22px;background:#f6f7fb}
+.box h2{margin:0 0 6px;font-size:24px}
+.box p{margin:0 0 14px;color:#3d4250;line-height:1.5}
+.box input{width:100%;font:inherit;font-size:17px;padding:14px 16px;border-radius:16px;border:2px solid var(--line);background:#fff;outline:none}
+.box input:focus{border-color:var(--m)}
+.btn{display:flex;width:100%;align-items:center;justify-content:center;gap:10px;margin-top:12px;border:0;cursor:pointer;background:var(--m);color:#fff;text-decoration:none;font-family:Fredoka;font-weight:600;font-size:19px;padding:17px;border-radius:99px;box-shadow:0 10px 24px rgba(236,0,140,.25)}
+.btn.dark{background:var(--k);box-shadow:none}.btn.ghost{background:#fff;color:var(--k);border:2px solid var(--k);box-shadow:none}
+.btn:active{transform:scale(.98)}.btn[disabled]{opacity:.6}
+.err{color:#b43c3c;font-weight:600;margin-top:10px;min-height:1em}
+.done{text-align:center;background:#dcf7e8}
+.done img{width:170px}
+.key{display:inline-block;margin:6px 0 2px;background:var(--y);font-family:Fredoka;font-weight:700;font-size:24px;padding:8px 20px;border-radius:99px}
+.foot{margin-top:24px;text-align:center;color:var(--mut);font-size:13px;line-height:1.6}
+.state{text-align:center;padding:70px 10px}.state img{width:150px}.state h2{font-size:24px;margin:10px 0 6px}.state p{color:var(--mut);margin:0}
+.fade{animation:f .5s ease both}@keyframes f{from{opacity:0;transform:translateY(8px)}}
+.conf{position:fixed;top:-12px;width:10px;height:14px;border-radius:3px;z-index:50;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="blob"></div>
+<div class="wrap">
+  <header><img src="logo-web.webp" alt="Tecnigráficas"><span class="tag">📄 Tu cotización</span></header>
+  <main id="app"><div class="state"><img src="donfer-saluda.webp" alt=""><h2>Cargando tu cotización…</h2></div></main>
+</div>
+<script>
+(()=>{
+const BASE="https://kqrfcdfygskzhsdzzcze.supabase.co",KEY="sb_publishable_KfkIr6TlW6ivuT5cD0g9Kg_EuZwDKJ9",WA="573122526244";
+const app=document.getElementById("app"),token=new URLSearchParams(location.search).get("t")||"";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cop=v=>"$"+Math.round(Number(v)||0).toLocaleString("es-CO");
+const qty=n=>Number(n||0).toLocaleString("es-CO",{maximumFractionDigits:2});
+const day=d=>d?new Date(d+"T12:00:00").toLocaleDateString("es-CO",{day:"numeric",month:"long",year:"numeric"}):"";
+async function rpc(fn,body){const r=await fetch(BASE+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||"No pudimos conectar. Revisa tu internet e intenta otra vez.");return j}
+const stateBox=(img,h,p)=>app.innerHTML=`<div class="state fade"><img src="${img}" alt=""><h2>${h}</h2><p>${p}</p></div>`;
+const wa=t=>`https://wa.me/${WA}?text=${encodeURIComponent(t)}`;
+let Q=null;
+async function load(){
+  if(!/^[0-9a-f-]{36}$/i.test(token))return stateBox("donfer-chat.webp","Este link no está completo","Pídenos de nuevo el link de tu cotización por WhatsApp.");
+  try{Q=await rpc("quote_public",{p_token:token});if(!Q)return stateBox("donfer-chat.webp","No encontramos esta cotización","Revisa el link o escríbenos por WhatsApp.");render()}
+  catch(e){stateBox("donfer-chat.webp","Ups, no pudimos cargar",esc(e.message))}
+}
+function payBox(order,tracking){
+  const half=Math.round((Number(Q.total)||0)/2);
+  return `<section class="box done fade"><img src="donfer-baila.webp" alt="Don Fer celebrando"><h2>¡Cotización aprobada! 🎉</h2>
+    <p>${order?`Tu pedido <b>${esc(order)}</b> ya está en nuestra fila de diseño.`:"Ya estamos preparando tu pedido."} Para arrancar, el abono del 50 % es de <b>${cop(half)}</b>.</p>
+    <div>Paga a la llave Bre-B</div><div class="key">@tecnigraficas</div>
+    <p class="small">Cuando pagues, mándanos el comprobante por WhatsApp 💛</p>
+    ${tracking?`<a class="btn dark" href="pedido?t=${esc(tracking)}">📦 Seguir mi pedido</a>`:""}
+    <a class="btn ghost" href="${wa(`Hola, Tecnigráficas 👋 Aprobé la cotización ${Q.quote_number}${order?` (pedido ${order})`:""}. Te envío el comprobante del abono.`)}" target="_blank" rel="noopener">💬 Enviar comprobante</a></section>`;
+}
+function render(){
+  const name=String(Q.contact||Q.client||"").trim().split(/\s+/)[0];
+  const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/Bogota"});
+  const expired=Q.expiry_date&&Q.expiry_date<today&&Q.status!=="approved";
+  const accepted=Q.status==="approved";
+  const items=Q.items||[];
+  let action="";
+  if(accepted)action=payBox(null,Q.tracking_token);
+  else if(expired)action=`<section class="box"><h2>Esta cotización ya venció ⏰</h2><p>Los precios pueden haber cambiado. Escríbenos y te la actualizamos en un momento.</p><a class="btn dark" href="${wa(`Hola, Tecnigráficas 👋 Quiero actualizar la cotización ${Q.quote_number}.`)}" target="_blank" rel="noopener">💬 Actualizar cotización</a></section>`;
+  else if(Q.has_alternatives)action=`<section class="box"><h2>¿Cuál opción te gustó? 🤔</h2><p>Esta cotización tiene varias opciones. Escríbenos cuál eliges y la dejamos lista.</p><a class="btn" href="${wa(`Hola, Tecnigráficas 👋 Sobre la cotización ${Q.quote_number}, elijo la opción: `)}" target="_blank" rel="noopener">💬 Elegir mi opción</a></section>`;
+  else action=`<section class="box" id="acceptBox"><h2>¿Te gustó? ¡Apruébala aquí! ✨</h2><p>Al aprobar, tu pedido entra de una a nuestra fila de diseño.</p>
+    <input id="nm" autocomplete="name" placeholder="Tu nombre" value="${esc(Q.contact||"")}">
+    <button class="btn" id="ok">✅ Apruebo la cotización</button><div class="err" id="er"></div>
+    <a class="btn ghost" href="${wa(`Hola, Tecnigráficas 👋 Tengo una pregunta sobre la cotización ${Q.quote_number}.`)}" target="_blank" rel="noopener">💬 Tengo una pregunta</a></section>`;
+  app.innerHTML=`<div class="fade">
+    <h1 class="hello">Hola${name?`, ${esc(name)}`:""} 👋</h1>
+    <p class="sub">Cotización <b>${esc(Q.quote_number)}</b>${Q.client&&Q.client!==Q.contact?` · ${esc(Q.client)}`:""}<br>${Q.expiry_date&&!accepted?`Válida hasta el ${esc(day(Q.expiry_date))}`:`Fecha: ${esc(day(Q.issue_date))}`}</p>
+    ${Q.intro?`<div class="intro"><span>${esc(Q.intro)}</span><img src="donfer-pulgar.webp" alt=""></div>`:""}
+    <h3 class="t">Lo que te cotizamos</h3>
+    ${items.map(i=>`<div class="item ${i.alternative?"alt":""}">${i.alternative?'<span class="alt-tag">Opción alternativa · no suma al total</span>':""}
+      <div class="top"><div class="n">${esc(i.name)}</div><div class="p">${cop(i.line_total)}</div></div>
+      <div class="q">${esc(qty(i.quantity))} ${esc((u=>Number(i.quantity)!==1&&u==="unidad"?"unidades":u)(String(i.unit||"Unidad").toLowerCase()))}${Number(i.quantity)!==1?` × ${cop(i.unit_price)}`:""}</div>
+      ${i.description?`<details><summary>Ver detalle</summary><div class="d">${esc(i.description)}</div></details>`:""}</div>`).join("")}
+    ${Q.hide_total?"":`<div class="totals">${Q.tax_enabled?`<div class="row"><span>Subtotal</span><span>${cop(Q.subtotal)}</span></div><div class="row"><span>IVA ${esc(qty(Q.tax_rate))} %</span><span>${cop(Q.tax_amount)}</span></div>`:""}
+      <div class="row big"><span>Total</span><span>${cop(Q.total)}</span></div>
+      ${!Q.tax_enabled&&Q.no_tax_note?`<div class="small">${esc(Q.no_tax_note)}</div>`:""}</div>`}
+    ${Q.notes?`<p class="small" style="margin-top:14px">📝 ${esc(Q.notes)}</p>`:""}
+    <div id="act">${action}</div>
+    <div class="foot">Tecnigráficas · Cra 14 # 7A-12, Barrio Valencia, Popayán<br>www.sastecnigraficas.com · @tecnigraficas.co</div>
+  </div>`;
+  const ok=document.getElementById("ok");if(ok)ok.onclick=accept;
+}
+async function accept(){
+  const ok=document.getElementById("ok"),er=document.getElementById("er"),nm=document.getElementById("nm").value.trim();
+  er.textContent="";if(nm.length<2){er.textContent="Escribe tu nombre para confirmar 🙏";return}
+  ok.disabled=true;ok.textContent="Confirmando…";
+  try{const r=await rpc("quote_accept",{p_token:token,p_name:nm});Q.status="approved";document.getElementById("act").innerHTML=payBox(r.order_number,r.tracking_token);confetti();document.getElementById("act").scrollIntoView({behavior:"smooth",block:"start"})}
+  catch(e){er.textContent=e.message;ok.disabled=false;ok.textContent="✅ Apruebo la cotización"}
+}
+function confetti(){const col=["#00AEEF","#EC008C","#FFF200","#1f2230"];for(let i=0;i<70;i++){const d=document.createElement("i");d.className="conf";d.style.left=Math.random()*100+"vw";d.style.background=col[i%4];d.style.animationDuration=(1.6+Math.random()*1.6)+"s";d.style.animationDelay=Math.random()*.4+"s";document.body.appendChild(d);setTimeout(()=>d.remove(),3800)}}
+load();
+})();
+</script>
+</body>
+</html>

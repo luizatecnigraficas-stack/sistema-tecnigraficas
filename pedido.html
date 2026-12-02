@@ -52,7 +52,10 @@ ol.steps{list-style:none;margin:0;padding:0}
 .items{margin-top:18px;display:grid;gap:10px}
 .item{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);border-radius:18px;padding:12px 14px}
 .item .q{font-family:Fredoka;font-weight:700;background:#e3f6fc;color:#087393;border-radius:99px;padding:6px 12px;font-size:15px;white-space:nowrap}
-.item .n{font-weight:500;font-size:15.5px;line-height:1.3}
+.item .n{font-weight:500;font-size:15.5px;line-height:1.3;flex:1}
+.item .b{display:inline-block;margin-top:5px;font-family:Fredoka;font-weight:600;font-size:12.5px;padding:4px 10px;border-radius:99px;background:#f3f4f8;color:#4a4f5c}
+.item .b.ahead{background:#fde6f1;color:#b0006a}.item .b.ok{background:#dcf7e8;color:#11804a}
+.note{margin-top:10px;font-size:14px;color:#3d4250;background:#fff;border-radius:14px;padding:9px 12px;display:inline-block}
 .promise{margin-top:14px;font-size:15px;color:#3d4250;background:#f6f7fb;border-radius:16px;padding:12px 14px}
 .cta{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:22px;background:var(--k);color:#fff;text-decoration:none;font-family:Fredoka;font-weight:600;font-size:18px;padding:16px;border-radius:99px}
 .cta:active{transform:scale(.98)}
@@ -106,6 +109,9 @@ function render(o){
   if(st==="ready")heroCls="ready";if(st==="delivered")heroCls="ok";
   if(paused){heroCls="stop";h="Pedido en pausa";p="Tu pedido está detenido por ahora. Te escribiremos por WhatsApp para contarte cómo seguimos.";img="donfer-chat.webp"}
   if(cancelled){heroCls="stop";h="Pedido cancelado";p="Este pedido fue cancelado. Si tienes dudas, escríbenos.";img="donfer-chat.webp"}
+  const rank=x=>STEPS.findIndex(s=>s.k.includes(x)),items=o.items||[],multi=items.length>1&&!cancelled&&!paused;
+  const ahead=multi?items.filter(i=>rank(i.status)>cur):[];
+  const stepOf=x=>STEPS[rank(x)]||null;
   const pct=cancelled?0:Math.round(((paused&&idx<0?0:cur)+1)/STEPS.length*100);
   const live=!cancelled&&!paused&&st!=="delivered";
   const msg=encodeURIComponent(`Hola, Tecnigráficas 👋 Quiero preguntar por mi pedido ${o.order_number}.`);
@@ -113,13 +119,13 @@ function render(o){
     <h1 class="hello">Hola${name?`, ${esc(name)}`:""} 👋</h1>
     <p class="sub">Pedido <b>${esc(o.order_number)}</b>${o.client&&o.client!==o.contact?` · ${esc(o.client)}`:""}</p>
     <section class="hero ${heroCls}">
-      <div><div class="now">${live?'<span class="pulse"></span>':""}Así va tu pedido</div><h2>${esc(h)}</h2><p>${esc(p)}</p></div>
+      <div><div class="now">${live?'<span class="pulse"></span>':""}Así va tu pedido</div><h2>${esc(h)}</h2><p>${esc(p)}</p>${ahead.length?`<div class="note">✨ ${ahead.length===1?"1 producto ya va":`${ahead.length} productos ya van`} más adelante. Abajo ves cómo va cada uno.</div>`:""}</div>
       <img src="${img}" alt="Don Fer, la mascota de Tecnigráficas">
     </section>
     ${cancelled?"":`<div class="bar"><i id="bar"></i></div>`}
     ${o.promised_date&&!["delivered","cancelled"].includes(st)?`<div class="promise">🗓️ Fecha estimada de entrega: <b>${esc(fmtDay(o.promised_date))}</b></div>`:""}
     ${cancelled?"":`<section class="card"><h3>Paso a paso</h3><ol class="steps">${STEPS.map((s,i)=>{const cls=i<cur||(i===cur&&st==="delivered")?"done":i===cur?"cur":"";const d=i<=cur?when(s):"";return `<li class="${cls}"><span class="dot">${s.e}</span><div><div class="t">${s.t}</div>${d?`<div class="d">${esc(d)}</div>`:(i===cur?'<div class="d">Ahora mismo</div>':"")}</div></li>`}).join("")}</ol></section>`}
-    ${(o.items||[]).length?`<h3 style="margin:24px 0 0;font-size:21px">Tu pedido</h3><div class="items">${o.items.map(i=>`<div class="item"><span class="q">${esc(qty(i.quantity))}</span><span class="n">${esc(i.name)}</span></div>`).join("")}</div>`:""}
+    ${(o.items||[]).length?`<h3 style="margin:24px 0 0;font-size:21px">Tu pedido</h3><div class="items">${o.items.map(i=>`<div class="item"><span class="q">${esc(qty(i.quantity))}</span><span class="n">${esc(i.name)}${multi&&stepOf(i.status)?`<br><span class="b ${rank(i.status)>cur?"ahead":""} ${i.status==="ready"||i.status==="delivered"?"ok":""}">${stepOf(i.status).e} ${stepOf(i.status).t}</span>`:""}</span></div>`).join("")}</div>`:""}
     <a class="cta" href="https://wa.me/${WA}?text=${msg}" target="_blank" rel="noopener">💬 ¿Dudas? Escríbenos</a>
     <div class="foot">Esta página se actualiza sola cuando tu pedido avanza.<br>Tecnigráficas · ${esc(ADDR)}<br>www.sastecnigraficas.com · @tecnigraficas.co</div>
   </div>`;

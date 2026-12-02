@@ -1251,6 +1251,7 @@
             <div class="card"><div class="card-head-row"><h3>📝 Últimas cotizaciones</h3><button class="mini" type="button" data-go="quotes">Ver todas</button></div><div id="recentQuotes"></div></div>
           </div>
           <div class="card special-dates-card"><h3>Fechas especiales próximas</h3><div id="upcomingSpecialDates" class="special-dates-list"><div class="empty">Cargando fechas…</div></div></div>
+          <div class="card special-dates-card hidden" id="todayCollectCard"><div class="card-head-row"><h3>💬 Por cobrar</h3><button class="mini" type="button" data-go="payments">Ver cartera</button></div><p style="margin:-4px 0 10px;font-size:12px;color:var(--muted)">Toca "Cobrar" y se abre WhatsApp con el saldo y la llave Bre-B listos.</p><div id="todayCollect"><div class="empty">Cargando…</div></div></div>
           <div class="card special-dates-card hidden" id="dashboardObligationsCard"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px"><h3 style="margin:0">Próximas obligaciones</h3><button class="mini" type="button" id="dashboardObligationsButton">Abrir egresos fijos</button></div><div id="dashboardObligationsList" class="home-obligations"><div class="empty">Cargando…</div></div></div>
           <div class="card special-dates-card hidden" id="dashboardInventoryCard"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px"><h3 style="margin:0">Alertas de inventario</h3><button class="mini" type="button" id="dashboardInventoryButton">Abrir inventario</button></div><div id="dashboardInventoryAlerts" class="inventory-dashboard-list"><div class="empty">Cargando inventario…</div></div></div>
         </section>
@@ -2452,13 +2453,13 @@
       const canFin=canViewFinance(),canOrders=hasPermission("work_orders.view"),canPay=hasPermission("payments.view"),none=Promise.resolve({data:[],error:null});
       const [recentRes,specialDatesRes,ordersRes,paymentsRes,inventoryRes,inventoryVariantsRes,movRes,accRes]=await Promise.all([
         hasPermission("quotes.view")?db.from("quotes").select("id,quote_number,client_name,issue_date,total,status").order("created_at",{ascending:false}).limit(5):none,
-        db.from("clients").select("id,kind,name,birthday,anniversary,active").eq("active",true),
+        db.from("clients").select("id,kind,name,birthday,anniversary,active,phone").eq("active",true),
         (canOrders||canPay)?db.from("work_orders").select("id,order_number,client_name,status,promised_date,source_quote_total"):none,
         canPay?db.from("work_order_payments").select("work_order_id,amount,payment_date,status"):none,
         hasPermission("inventory.view")?db.from("inventory_items").select("id,code,name,unit,current_stock,minimum_stock,active,has_variants").eq("active",true).order("current_stock",{ascending:true}):none,
         hasPermission("inventory.view")?db.from("inventory_variants").select("id,inventory_item_id,code,label,current_stock,minimum_stock,active").eq("active",true):none,
         canFin?db.from("finance_movements").select("movement_type,amount,is_voided").eq("movement_date",today):none,
-        canPay?db.from("client_account_balances").select("client_account_id,balance,status"):none
+        canPay?db.from("client_account_balances").select("client_account_id,client_id,client_name,label,balance,status"):none
       ]);
       renderRecent(recentRes.data||[]);renderUpcomingSpecialDates(specialDatesRes.data||[]);
       $("todayInTile").classList.add("hidden"); /* V9.99: Inicio sin totales de plata */
@@ -2472,12 +2473,13 @@
         const list=[...late,...dated.filter(o=>o.promised_date>=today)].slice(0,6),label=d=>d<today?"Atrasada":d===today?"Hoy":d===tomorrow?"Mañana":formatDate(d);
         $("todayDeliveries").innerHTML=list.length?list.map(o=>`<button type="button" class="today-row" data-go="production" data-wo="${o.id}" title="Abrir la tarjeta de este pedido"><span class="when ${o.promised_date<today?"late":o.promised_date<=tomorrow?"soon":""}">${label(o.promised_date)}</span><span><strong>${escapeHTML(o.client_name||"Cliente")}</strong><small>${escapeHTML(o.order_number||"")} · ${escapeHTML(workOrderStatusLabel(o.status))}</small></span></button>`).join(""):'<div class="empty">No hay entregas con fecha. ¡Todo al día! 🎉</div>';
       }
-      $("todayDueTile").classList.toggle("hidden",!canPay);
+      $("todayDueTile").classList.toggle("hidden",!canPay);$("todayCollectCard").classList.toggle("hidden",!canPay);
       if(canPay){
         const pays=paymentsRes.data||[],fin=(ordersRes.data||[]).filter(o=>o.status!=="cancelled").map(o=>orderFinancial(o,pays)).filter(x=>x.balance>.01);
         const accounts=accRes.error?[]:(accRes.data||[]).filter(a=>a.status==="open"&&numberValue(a.balance)>.01);
         const total=fin.reduce((a,x)=>a+x.balance,0)+accounts.reduce((a,x)=>a+numberValue(x.balance),0);
         {const n=accounts.length+fin.length;$("todayDue").textContent=n?String(n):"0";}const parts=[];if(accounts.length)parts.push(`${accounts.length} cuenta${accounts.length===1?"":"s"} abierta${accounts.length===1?"":"s"}`);if(fin.length)parts.push(`${fin.length} ${fin.length===1?"orden":"órdenes"} con saldo`);$("todayDueNote").textContent=parts.join(" · ")||"Nadie nos debe 🎉";
+        state.collectAccounts=accounts.slice().sort((a,b)=>numberValue(b.balance)-numberValue(a.balance));$("todayCollectCard").classList.remove("hidden");$("todayCollect").innerHTML=state.collectAccounts.length?state.collectAccounts.slice(0,8).map(a=>`<div class="special-date-row"><div class="special-date-copy"><strong>${escapeHTML(a.client_name||"Cliente")}</strong><span>${escapeHTML(a.label||"Cuenta")}</span></div><button type="button" class="mini success" onclick="window.sendCollectMessage('${a.client_account_id}')">💬 Cobrar</button></div>`).join("")+(state.collectAccounts.length>8?`<div class="empty" style="padding:8px!important">+ ${state.collectAccounts.length-8} más en Cartera</div>`:""):'<div class="empty">Nadie nos debe 🎉</div>';
       }
       $("todayPayTile").classList.toggle("hidden",!canFin);
       renderDashboardInventoryAlerts(inventoryRes,inventoryVariantsRes);if(canFin)loadFinanceObligations().catch(()=>null)
@@ -2516,6 +2518,7 @@
     }
     function renderUpcomingSpecialDates(rows){
       const box=$("upcomingSpecialDates");if(!box)return;
+      state.specialClients=rows||[];
       const upcoming=(rows||[]).map(client=>{
         const dateText=client.kind==="company"?client.anniversary:client.birthday;
         const info=annualOccurrence(dateText);if(!info)return null;
@@ -2525,7 +2528,7 @@
       box.innerHTML=upcoming.map(item=>{
         const when=item.days===0?"Hoy":item.days===1?"Mañana":`En ${item.days} días`;
         const dateLabel=new Intl.DateTimeFormat("es-CO",{day:"2-digit",month:"long"}).format(item.next);
-        return `<div class="special-date-row"><div class="special-date-copy"><strong>${escapeHTML(item.name)}</strong><span>${escapeHTML(item.label)} · ${escapeHTML(dateLabel)}</span></div><span class="special-date-days ${item.days===0?"today":""}">${when}</span></div>`
+        return `<div class="special-date-row"><div class="special-date-copy"><strong>${escapeHTML(item.name)}</strong><span>${escapeHTML(item.label)} · ${escapeHTML(dateLabel)}</span></div>${item.days===0?`<button type="button" class="mini success" onclick="window.sendGreeting('${item.id}')">${item.kind==="company"?"🎉":"🎂"} Felicitar</button>`:""}<span class="special-date-days ${item.days===0?"today":""}">${when}</span></div>`
       }).join("")
     }
 
@@ -4163,8 +4166,8 @@
       const p={board_position:pos};if(isT){if(changed)p.col=colKey}else{p.updated_by=state.session.user.id;if(changed)p.status=newStatus}
       const res=await Promise.all([woUpdate(o,p),...ups.map(u=>woUpdate(u.r,{board_position:u.pos}))]);
       const bad=res.find(r=>r.error);if(bad){alert(bad.error.message);return loadProduction()}
-      if(changed&&!isT){showToast(`✓ ${workOrderRecipient(o)||"Orden"}: ${workOrderStatusLabel(newStatus).toLowerCase()}`);if(newStatus==="ready"&&o.tracking_token&&confirm(`📦 ${workOrderRecipient(o)||"El pedido"} quedó listo.\n\n¿Le avisamos al cliente por WhatsApp?`))sendOrderReady(o);await Promise.all([loadProduction(),loadDashboard()])}
-      else if(changed){showToast(`✓ ${o.title}: ${col.t.replace(/^\S+\s/,"").toLowerCase()}`);if(o.work_order_id)await Promise.all([loadProduction(),loadDashboard()])}
+      if(changed&&!isT){showToast(`✓ ${workOrderRecipient(o)||"Orden"}: ${workOrderStatusLabel(newStatus).toLowerCase()}`);afterOrderStatusChange(o,newStatus);await Promise.all([loadProduction(),loadDashboard()])}
+      else if(changed){showToast(`✓ ${o.title}: ${col.t.replace(/^\S+\s/,"").toLowerCase()}`);if(o.work_order_id){const before=(state.workOrders.find(w=>w.id===o.work_order_id)||{}).status;await Promise.all([loadProduction(),loadDashboard()]);const after=state.workOrders.find(w=>w.id===o.work_order_id);if(after&&after.status!==before)afterOrderStatusChange(after,after.status)}}
     }
     function woMoveTo(key,k){woDrop(key,k,null)}
     // V9.77: pequeños festejos en Producción (pop al soltar; confeti y Don Fer al pasar a Listo o Entregado)
@@ -5630,6 +5633,30 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
     async function copyOrderTracking(){const order=currentDraftOrder(),url=orderTrackingUrl(order);if(!url)return;try{await navigator.clipboard.writeText(url);showToast("Link de rastreo copiado")}catch(error){prompt("Copia el link de rastreo:",url)}}
     function sendOrderTracking(){const order=currentDraftOrder(),url=orderTrackingUrl(order);if(!url)return;const n=orderGreetingName(order);sendOrderWhatsApp(order,`📦 *Tecnigráficas · Pedido ${order.order_number}*\n\nHola${n?`, ${n}`:""}. Desde este link puede ver en qué paso va su pedido, en tiempo real:\n${url}\n\nGracias por confiar en nosotros.`)}
     function sendOrderReady(given){const order=given&&given.id?given:currentDraftOrder();if(!order)return;const n=orderGreetingName(order),url=orderTrackingUrl(order);sendOrderWhatsApp(order,`🎉 *Tecnigráficas · Pedido ${order.order_number} listo*\n\nHola${n?`, ${n}`:""}. ¡Su pedido ya está listo para recoger!\n\n📍 Cra 14 # 7A-12, Barrio Valencia, Popayán\n🕗 Lunes a viernes, 8:00 a. m.–1:00 p. m. y 2:00–5:00 p. m.${url?`\n\nDetalle del pedido: ${url}`:""}\n\nGracias por confiar en nosotros.`)}
+    async function clientWhatsApp(clientId){
+      if(!clientId)return {phone:"",first:""};
+      try{const {data:c}=await db.from("clients").select("id,kind,name,phone").eq("id",clientId).maybeSingle();if(!c)return {phone:"",first:""};
+        let phone=waNumber(c.phone),first=c.kind==="person"?String(c.name||"").trim().split(/\s+/)[0]:"";
+        if(c.kind==="company"){const {data:l}=await db.from("client_contacts").select("name,phone,is_primary_for_company").eq("client_id",c.id).eq("active",true).order("is_primary_for_company",{ascending:false}).limit(1);const k=(l||[])[0];if(k){first=String(k.name||"").trim().split(/\s+/)[0];if(waNumber(k.phone))phone=waNumber(k.phone)}}
+        return {phone,first}}catch(error){return {phone:"",first:""}}}
+    function openWhatsApp(phone,text){if(!phone)showToast("No tiene celular guardado: elige el chat en WhatsApp");window.open(`https://wa.me/${phone||""}?text=${encodeURIComponent(text)}`,"_blank","noopener")}
+    async function sendGreeting(clientId){
+      const c=(state.specialClients||[]).find(x=>x.id===clientId);if(!c)return;const {phone,first}=await clientWhatsApp(clientId);
+      const text=c.kind==="company"?`🎉 ¡Feliz aniversario, ${c.name}!\n\nDe parte de toda la familia Tecnigráficas les deseamos muchos años más llenos de éxitos y de color. Gracias por crecer con nosotros 💛\n\n— Tecnigráficas · Imprimimos la diferencia`:`🎂 ¡Feliz cumpleaños${first?`, ${first}`:""}!\n\nDe parte de toda la familia Tecnigráficas te deseamos un día lleno de alegría y mucho color 🎉 Gracias por ser parte de nuestra historia 💛\n\n— Tecnigráficas · Imprimimos la diferencia`;
+      openWhatsApp(phone,text)}
+    async function sendCollectMessage(accountId){
+      const a=(state.collectAccounts||[]).find(x=>x.client_account_id===accountId);if(!a)return;const {phone,first}=await clientWhatsApp(a.client_id);
+      openWhatsApp(phone,`🧾 *Tecnigráficas · Saldo pendiente*\n\nHola${first?`, ${first}`:""} 👋 Te recordamos que tienes un saldo pendiente de *${formatCOP(a.balance)}*${a.label?` (${a.label})`:""}${a.client_name&&!first?` a nombre de ${a.client_name}`:""}.\n\nPuedes pagarlo a la llave Bre-B *@tecnigraficas*. Si quieres, te enviamos el estado de cuenta con el detalle.\n\nSi ya realizaste el pago, ¡muchas gracias! Ignora este mensaje 💛`)}
+    window.sendGreeting=sendGreeting;window.sendCollectMessage=sendCollectMessage;
+    function afterOrderStatusChange(order,status){
+      if(!order)return;const who=order.client_name||"El cliente";
+      setTimeout(()=>{
+        if(status==="ready"&&order.tracking_token&&confirm(`📦 El pedido de ${who} quedó listo.\n\n¿Le avisamos al cliente por WhatsApp?`))sendOrderReady(order);
+        if(status==="delivered"&&confirm(`✅ Pedido de ${who} entregado.\n\n¿Le mandamos la encuesta de satisfacción por WhatsApp?`))sendOrderSurvey(order);
+      },350)}
+    async function sendOrderSurvey(order){
+      let token="";try{if(order.client_id){const {data}=await db.from("clients").select("survey_token").eq("id",order.client_id).maybeSingle();token=data?.survey_token||""}}catch(error){}
+      const link=token?`${SURVEY_URL}?c=${token}`:SURVEY_URL;sendOrderWhatsApp(order,surveyMessage(orderGreetingName(order),link))}
     async function openWorkOrder(id){
       if(!hasPermission("work_orders.view"))return showToast("No tienes permiso para ver órdenes");
       loading(true,"Cargando orden…");
@@ -5656,7 +5683,7 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
         }else{
           if(!hasPermission("work_orders.update"))throw new Error("No tienes permiso para actualizar órdenes.");
           const payload={status:$("workOrderStatus").value,promised_date:$("workOrderPromisedDate").value||null,priority:$("workOrderPriority").value,assigned_to:$("workOrderAssignedTo").value||null,notes:$("workOrderNotes").value.trim()||null,updated_by:state.session.user.id};
-          const {error}=await db.from("work_orders").update(payload).eq("id",id);if(error)throw error;closeModal("workOrderModal");showToast("Orden actualizada");await Promise.all([loadProduction(),loadQuotes()])
+          const prevStatus=(state.workOrders.find(o=>o.id===id)||{}).status;const {error}=await db.from("work_orders").update(payload).eq("id",id);if(error)throw error;closeModal("workOrderModal");showToast("Orden actualizada");if(payload.status&&payload.status!==prevStatus)afterOrderStatusChange(state.workOrders.find(o=>o.id===id)||state.workOrderDraft?.order,payload.status);await Promise.all([loadProduction(),loadQuotes()])
         }
       }catch(error){alert(error.message)}finally{loading(false)}
     }

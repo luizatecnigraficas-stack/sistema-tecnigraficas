@@ -5809,7 +5809,7 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
       if(items.length&&quoteId&&items.some(i=>!i.product_name)){const {data:names}=await db.from("quote_items").select("id,product_name").eq("quote_id",quoteId);const byId=new Map((names||[]).map(r=>[r.id,r.product_name]));items=items.map(i=>({...i,product_name:i.product_name||byId.get(i.quote_item_id)||null}))}
       return {payment,order,quote:quote||null,items}
     }
-    function receiptItemLabel(item){const name=String(item?.product_name||"").trim();if(name)return name;const first=String(item?.description||"").split(/\n/).map(t=>t.trim()).find(Boolean)||"";return first||"Producto o servicio"}
+    function receiptItemLabel(item){const name=String(item?.product_name||"").trim();if(name)return name;const first=(String(item?.description||"").split(/\n/).map(t=>t.trim()).find(Boolean)||"").split(" — ")[0].trim();return first||"Producto o servicio"}
     function renderReceiptPreview(bundle){
       const {payment,order}=bundle,balances=receiptBalances(payment,order),title=receiptDocumentTitle(payment),client=receiptRecipient(bundle),contact=receiptContact(bundle),business=state.business||{},totalPaid=Math.max(balances.total-balances.after,0);
       $("receiptModalTitle").textContent=payment.status==="voided"?"Recibo de caja anulado":"Recibo de caja";$("receiptModalSubtitle").textContent=`${payment.receipt_number||"Sin consecutivo"} · ${formatDate(payment.payment_date)}${payment.physical_receipt_number?` · Físico ${payment.physical_receipt_number}`:""}`;

@@ -228,6 +228,8 @@
     .fin-card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
     .fin-link{border:0;background:none;color:#087a9a;font-weight:800;font-size:12px;cursor:pointer;padding:6px}
     .fin-muted{color:var(--muted);font-size:12px}
+    .fin-rep-t{width:100%;border-collapse:collapse;font-size:13px}.fin-rep-t td,.fin-rep-t th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}.fin-rep-t th{font-size:11.5px;color:var(--muted);font-weight:600}
+    @media print{body.fin-printing *{visibility:hidden!important}body.fin-printing #finReport,body.fin-printing #finReport *{visibility:visible!important}body.fin-printing #finReport{position:absolute;left:0;top:0;width:100%}body.fin-printing .no-print-rep{display:none!important}body.fin-printing .fin-card{break-inside:avoid;border-color:#ccc}}
     .fin-due-list{display:flex;flex-direction:column;gap:8px}
     .fin-due{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:11px 12px;border-radius:12px;background:#fafbfc;border:1px solid var(--line)}
     .fin-due.bad{background:#fff4f4;border-color:#f6caca}.fin-due.warn{background:#fff8ec;border-color:#f3dcae}
@@ -1421,6 +1423,7 @@
               <button type="button" role="tab" aria-selected="false" data-fin-tab="movimientos" onclick="window.finSetTab('movimientos')">Movimientos</button>
               <button type="button" role="tab" aria-selected="false" data-fin-tab="porpagar" onclick="window.finSetTab('porpagar')">Por pagar <span class="fin-badge hidden" id="finDueBadge">0</span></button>
               <button type="button" role="tab" aria-selected="false" data-fin-tab="balance" onclick="window.finSetTab('balance')">Balance</button>
+              <button type="button" role="tab" aria-selected="false" data-fin-tab="reporte" onclick="window.finSetTab('reporte')">Reporte</button>
               <button type="button" role="tab" aria-selected="false" data-fin-tab="granformato" onclick="window.finSetTab('granformato')">Gran formato</button>
               <button type="button" onclick="document.getElementById('financeClosingsButton').click()">Cierres</button>
               <button type="button" class="row-menu-btn" aria-haspopup="menu" onclick="window.toggleRowMenu(this)">Más ▾</button>
@@ -1477,6 +1480,7 @@
 
           <div id="finTab-granformato" class="fin-panel hidden"><div id="finGF"><div class="empty">Calculando…</div></div></div>
           <div id="finTab-balance" class="fin-panel hidden"><div id="finBalance"><div class="empty">Calculando…</div></div></div>
+          <div id="finTab-reporte" class="fin-panel hidden"><div id="finReport"><div class="empty">Elige un periodo…</div></div></div>
           <div id="finTab-porpagar" class="fin-panel hidden">
             <div class="fin-card-head"><p class="fin-muted" style="margin:0">Todo lo que se repite, en un solo lugar. Lo que vence en 3 días o menos aparece en rojo y en el número de la pestaña.</p><button type="button" class="btn primary" id="finAddObligation" onclick="document.getElementById('financeObligationsButton').click()">+ Agregar pago del mes o crédito</button></div>
             <h3 class="fin-h3">Créditos</h3>
@@ -3087,7 +3091,7 @@
     function finPending(p){return Math.max(0,Number(p.amount_due||0)-Number(p.paid_amount||0))}
     function finUpcoming(days){return (state.financeObligationPeriods||[]).filter(p=>obligationStatus(p)!=="paid"&&finDaysUntil(p.due_date)<=days).sort((a,b)=>String(a.due_date).localeCompare(String(b.due_date)))}
     function finEnsureObligations(){if(finObligationsRequested||(state.financeObligations||[]).length)return;finObligationsRequested=true;loadFinanceObligations().catch(()=>null)}
-    function finSetTab(tab){finTab=tab;document.querySelectorAll("[data-fin-tab]").forEach(b=>{const on=b.dataset.finTab===tab;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});["resumen","movimientos","porpagar","balance","granformato"].forEach(t=>$("finTab-"+t)?.classList.toggle("hidden",t!==tab));if(tab==="granformato")loadFinGF();if(tab==="porpagar")renderFinancePorPagar();if(tab==="balance")loadFinBalance();if(tab==="resumen")renderFinanceHome()}
+    function finSetTab(tab){finTab=tab;document.querySelectorAll("[data-fin-tab]").forEach(b=>{const on=b.dataset.finTab===tab;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});["resumen","movimientos","porpagar","balance","granformato","reporte"].forEach(t=>$("finTab-"+t)?.classList.toggle("hidden",t!==tab));if(tab==="reporte")loadFinReport();if(tab==="granformato")loadFinGF();if(tab==="porpagar")renderFinancePorPagar();if(tab==="balance")loadFinBalance();if(tab==="resumen")renderFinanceHome()}
     window.finSetTab=finSetTab;
     async function finOpen(type,cls){await openFinanceMovement();if(!$("financeMovementModal")||$("financeMovementModal").classList.contains("hidden"))return;const t=$("financeMovementType");if(type&&t.value!==type){t.value=type;t.dispatchEvent(new Event("change"))}if(cls){const c=$("financeExpenseClass");c.value=cls;c.dispatchEvent(new Event("change"))}if(!$("financeMovementId").value)$("financeMovementDate").value=finTodayISO();setTimeout(finEnhanceMovementModal,30)}
     window.finOpen=finOpen;
@@ -5015,6 +5019,77 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
       const body=$("productionBody");if(!body)return;body.classList.toggle("wo-focusing",!!woFocus);
       body.querySelectorAll(".wo-card[data-woid]").forEach(c=>{const f=woFind(c.dataset.woid);c.classList.toggle("wo-dim",!!woFocus&&!woFocusTest(woFocus,f.r))});
     }
+    // V10.16: Reporte de cierre (mes / año) en Finanzas
+    let finRep={period:null};
+    const FIN_MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+    function finRepPeriods(){const out=[],n=new Date();for(let d=new Date(n.getFullYear(),n.getMonth(),1);d>=new Date(2026,3,1);d.setMonth(d.getMonth()-1))out.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`);const ys=[...new Set(out.map(p=>p.slice(0,4)))];return out.concat(ys)}
+    function finRepLabel(p){return p.length===4?`Año ${p}`:`${FIN_MESES[+p.slice(5)-1]} ${p.slice(0,4)}`}
+    function finRepRange(p){if(p.length===4)return [`${p}-01-01`,`${+p+1}-01-01`];const [y,m]=p.split("-").map(Number);return [`${p}-01`,m===12?`${y+1}-01-01`:`${y}-${String(m+1).padStart(2,"0")}-01`]}
+    function finRepPrev(p){if(p.length===4)return String(+p-1);const [y,m]=p.split("-").map(Number);return m===1?`${y-1}-12`:`${y}-${String(m-1).padStart(2,"0")}`}
+    function finRepIsTransfer(m){return m.movement_type==="transfer"||!!m.transfer_group_id||finCatName(m.category_id)==="Transferencias internas"}
+    async function loadFinReport(){
+      const box=$("finReport");if(!box)return;
+      if(!finRep.period){const ps=finRepPeriods();finRep.period=new Date().getDate()<=7&&ps[1]&&ps[1].length===7?ps[1]:ps[0]}
+      box.innerHTML='<div class="empty">Armando el reporte…</div>';
+      const p=finRep.period,[a,b]=finRepRange(p),[pa,pb]=finRepRange(finRepPrev(p));
+      const sel="id,movement_date,movement_type,concept,amount,is_voided,account_id,category_id,source_type,expense_class,transfer_group_id";
+      const [cur,prev,obl]=await Promise.all([
+        finFetchAll(()=>db.from("finance_movements").select(sel).gte("movement_date",a).lt("movement_date",b).order("id")),
+        finFetchAll(()=>db.from("finance_movements").select(sel).gte("movement_date",pa).lt("movement_date",pb).order("id")),
+        db.from("finance_obligation_periods").select("amount_due,paid_amount,status,due_date,finance_obligations(name)").gte("due_date",a).lt("due_date",b).order("due_date")
+      ]);
+      if(cur.error){box.innerHTML=`<div class="empty">No pude cargar el reporte: ${escapeHTML(cur.error.message)}</div>`;return}
+      const ok=m=>!m.is_voided&&!finRepIsTransfer(m)&&(m.movement_type==="income"||m.movement_type==="expense");
+      finRenderReport((cur.data||[]).filter(ok),(prev.data||[]).filter(ok),obl.error?[]:(obl.data||[]));
+    }
+    function finRenderReport(rows,prevRows,obls){
+      const box=$("finReport");if(!box)return;const p=finRep.period,isYear=p.length===4;
+      const sum=(arr,f)=>arr.reduce((t,m)=>t+(f(m)?Number(m.amount||0):0),0);
+      const inc=sum(rows,m=>m.movement_type==="income"),exp=sum(rows,m=>m.movement_type==="expense"),net=inc-exp;
+      const pInc=sum(prevRows,m=>m.movement_type==="income"),pExp=sum(prevRows,m=>m.movement_type==="expense"),pNet=pInc-pExp;
+      const cop=v=>formatCOP(v),pct=(v,t)=>t?Math.round(v/t*100)+"%":"—";
+      const diff=(v,pv,goodUp)=>{if(!prevRows.length)return '<small class="fin-muted">Sin datos del periodo anterior</small>';const d=v-pv,good=goodUp?d>=0:d<=0;return `<small style="color:${good?"#16835f":"#c0392b"}">${d>=0?"▲":"▼"} ${cop(Math.abs(d))} vs ${escapeHTML(finRepLabel(finRepPrev(p)))}</small>`};
+      const card=(t,v,extra,color)=>`<div class="fin-card" style="gap:4px"><span class="fin-muted">${t}</span><strong style="font-size:22px;${color?`color:${color}`:""}">${v}</strong>${extra||""}</div>`;
+      const exps=rows.filter(m=>m.movement_type==="expense"),incs=rows.filter(m=>m.movement_type==="income");
+      const byGroup=FIN_GROUPS.map(g=>({g,v:exps.filter(m=>finGroupOf(m)===g.id).reduce((t,m)=>t+Number(m.amount||0),0),pv:prevRows.filter(m=>m.movement_type==="expense"&&finGroupOf(m)===g.id).reduce((t,m)=>t+Number(m.amount||0),0)})).filter(x=>x.v||x.pv).sort((x,y)=>y.v-x.v);
+      const mx=Math.max(1,...byGroup.map(x=>x.v));
+      const bars=byGroup.map(x=>`<div style="display:grid;grid-template-columns:minmax(110px,150px) 1fr auto;gap:10px;align-items:center;font-size:13px"><span>${x.g.emoji} ${escapeHTML(x.g.name)}</span><span style="background:#f1f1f4;border-radius:6px;height:12px;overflow:hidden"><i style="display:block;height:100%;width:${(x.v/mx*100).toFixed(1)}%;background:${x.g.color}"></i></span><span style="text-align:right;white-space:nowrap"><strong>${cop(x.v)}</strong> <small class="fin-muted">${pct(x.v,exp)}${prevRows.length?` · antes ${cop(x.pv)}`:""}</small></span></div>`).join("")||'<div class="empty">No hay salidas en este periodo.</div>';
+      const incByCat={};incs.forEach(m=>{const n=finCatName(m.category_id)||"Sin categoría";incByCat[n]=(incByCat[n]||0)+Number(m.amount||0)});
+      const incList=Object.entries(incByCat).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<tr><td>${escapeHTML(n)}</td><td style="text-align:right">${cop(v)}</td><td style="text-align:right" class="fin-muted">${pct(v,inc)}</td></tr>`).join("");
+      const accs=(state.financeAccounts||[]).map(a=>({a,i:sum(rows,m=>m.account_id===a.id&&m.movement_type==="income"),e:sum(rows,m=>m.account_id===a.id&&m.movement_type==="expense")})).filter(x=>x.i||x.e);
+      const accRows=accs.map(x=>`<tr><td>${escapeHTML(x.a.name)}</td><td style="text-align:right">${cop(x.i)}</td><td style="text-align:right">${cop(x.e)}</td><td style="text-align:right;color:${x.i-x.e>=0?"#16835f":"#c0392b"}">${cop(x.i-x.e)}</td></tr>`).join("");
+      const top=exps.slice().sort((x,y)=>Number(y.amount)-Number(x.amount)).slice(0,10).map(m=>`<tr><td class="fin-muted">${escapeHTML(m.movement_date)}</td><td>${escapeHTML(m.concept||"Sin detalle")}</td><td class="fin-muted">${escapeHTML(FIN_GROUPS.find(g=>g.id===finGroupOf(m))?.name||"")}</td><td style="text-align:right">${cop(m.amount)}</td></tr>`).join("");
+      const people={};exps.forEach(m=>{const n=finPersonOf(m.concept);if(n)people[n]=(people[n]||0)+Number(m.amount||0)});
+      const peopleRows=Object.entries(people).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<tr><td>${escapeHTML(n)}</td><td style="text-align:right">${cop(v)}</td></tr>`).join("");
+      const otros=exps.filter(m=>finGroupOf(m)==="otros"),sinDet=exps.filter(m=>/sin detalle|^pago$|^\s*$/i.test(m.concept||""));
+      let yearTable="";
+      if(isYear){const ms={};rows.forEach(m=>{const k=m.movement_date.slice(0,7);ms[k]=ms[k]||{i:0,e:0};ms[k][m.movement_type==="income"?"i":"e"]+=Number(m.amount||0)});
+        yearTable=`<section class="fin-card"><h3>Mes a mes</h3><div style="overflow-x:auto"><table class="fin-rep-t"><thead><tr><th>Mes</th><th style="text-align:right">Entró</th><th style="text-align:right">Salió</th><th style="text-align:right">Resultado</th></tr></thead><tbody>${Object.keys(ms).sort().map(k=>`<tr><td>${escapeHTML(finRepLabel(k))}</td><td style="text-align:right">${cop(ms[k].i)}</td><td style="text-align:right">${cop(ms[k].e)}</td><td style="text-align:right;color:${ms[k].i-ms[k].e>=0?"#16835f":"#c0392b"}">${cop(ms[k].i-ms[k].e)}</td></tr>`).join("")}</tbody></table></div></section>`}
+      const oblRows=obls.map(o=>{const due=Number(o.amount_due||0),paid=Number(o.paid_amount||0),st=o.status==="paid"||paid>=due&&due>0;return `<tr><td class="fin-muted">${escapeHTML(o.due_date||"")}</td><td>${escapeHTML(o.finance_obligations?.name||"")}</td><td style="text-align:right">${cop(due)}</td><td style="text-align:right">${st?'<span style="color:#16835f">✓ Pagado</span>':`<span style="color:#c0392b">Falta ${cop(Math.max(0,due-paid))}</span>`}</td></tr>`}).join("");
+      const opts=finRepPeriods().map(x=>`<option value="${x}"${x===p?" selected":""}>${escapeHTML(finRepLabel(x))}</option>`).join("");
+      box.innerHTML=`<div class="fin-rep">
+        <div class="fin-card-head no-print-rep" style="margin-bottom:12px"><label style="display:flex;gap:8px;align-items:center"><span class="fin-muted">Periodo</span><select id="finRepSel">${opts}</select></label><button type="button" class="btn secondary" id="finRepPrint">🖨️ Imprimir / PDF</button></div>
+        <h2 style="margin:0 0 4px">Reporte de cierre · ${escapeHTML(finRepLabel(p))}</h2>
+        <p class="fin-muted" style="margin:0 0 14px">Tecnigráficas · generado el ${escapeHTML(todayISO())} · ${rows.length} movimientos (sin traslados entre cuentas)</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px">
+          ${card("Entró",cop(inc),diff(inc,pInc,true))}${card("Salió",cop(exp),diff(exp,pExp,false))}${card("Resultado",cop(net),diff(net,pNet,true),net>=0?"#16835f":"#c0392b")}${card("Movimientos sin clasificar","" + otros.length,`<small class="fin-muted">${cop(otros.reduce((t,m)=>t+Number(m.amount||0),0))} en el grupo “Otro”</small>`)}
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px">
+          <section class="fin-card"><h3>¿En qué se fue la plata?</h3><div style="display:flex;flex-direction:column;gap:8px">${bars}</div></section>
+          <section class="fin-card"><h3>¿De dónde entró?</h3><table class="fin-rep-t"><tbody>${incList||'<tr><td class="fin-muted">Sin entradas</td></tr>'}</tbody></table></section>
+          <section class="fin-card"><h3>Por cuenta</h3><div style="overflow-x:auto"><table class="fin-rep-t"><thead><tr><th>Cuenta</th><th style="text-align:right">Entró</th><th style="text-align:right">Salió</th><th style="text-align:right">Diferencia</th></tr></thead><tbody>${accRows}</tbody></table></div></section>
+          <section class="fin-card"><h3>¿A quién le salió plata?</h3><table class="fin-rep-t"><tbody>${peopleRows||'<tr><td class="fin-muted">Nadie identificado por nombre</td></tr>'}</tbody></table></section>
+          ${isYear?"":`<section class="fin-card"><h3>Pagos fijos y créditos del mes</h3>${oblRows?`<div style="overflow-x:auto"><table class="fin-rep-t"><tbody>${oblRows}</tbody></table></div>`:'<div class="fin-muted">No hay pagos programados este mes en “Por pagar”.</div>'}</section>`}
+          <section class="fin-card"><h3>Las 10 salidas más grandes</h3><div style="overflow-x:auto"><table class="fin-rep-t"><tbody>${top}</tbody></table></div></section>
+          ${yearTable}
+        </div>
+        ${sinDet.length?`<p class="fin-muted" style="margin-top:12px">⚠️ Hay ${sinDet.length} salidas sin detalle por ${cop(sinDet.reduce((t,m)=>t+Number(m.amount||0),0))}. Vale la pena completarlas en Movimientos para que el reporte diga en qué se fue esa plata.</p>`:""}
+      </div>`;
+      $("finRepSel").onchange=e=>{finRep.period=e.target.value;loadFinReport()};
+      $("finRepPrint").onclick=()=>{document.body.classList.add("fin-printing");const off=()=>{document.body.classList.remove("fin-printing");window.removeEventListener("afterprint",off)};window.addEventListener("afterprint",off);window.print();setTimeout(off,1500)};
+    }
+    window.loadFinReport=loadFinReport;
+
     // V9.09: venta rápida, comprobantes y niveles de acceso
     function financePermsInstalled(){return state.permissions instanceof Map&&state.permissions.has("finance.view")}
     function supportsEnabled(){return financePermsInstalled()}

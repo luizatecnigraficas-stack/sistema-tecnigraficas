@@ -1051,6 +1051,10 @@
     #productionBody .tc-title .tc-client{display:block;font-size:.92em;line-height:1.3;font-weight:700;color:#7a2a8c;opacity:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:none;letter-spacing:0}
     #productionBody .tc-title .tc-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:800;color:#0f1b33}
     #productionBody .wo-card.tc.complete .tc-title .tc-client{color:#9a7aa3}#productionBody .wo-card.tc.complete .tc-title .tc-name{color:#626f86}
+    /* V10.20 listas propias */
+    #productionBody .wo-col.col-custom{background:#eef1f5;--ink-c:#5b6272}
+    #productionBody .wo-col.wo-addlist{background:rgba(255,255,255,.35);box-shadow:none;align-self:flex-start;min-height:0;max-height:none;padding:6px}
+    #productionBody .wo-col.wo-addlist .wo-add{width:100%;text-align:left;color:#172b4d;font-weight:700}
     /* V10.19 pantalla partida: entre 601 y 900 px se ven varias listas lado a lado (scroll horizontal), con la letra grande de celular; una sola lista solo en celular (≤600 px) */
     @media(min-width:601px) and (max-width:900px){#productionBody.wo-board{display:flex;min-height:calc(100vh - 235px)}#productionBody .wo-col{flex:0 0 205px;width:205px;min-width:205px;max-width:205px}#productionBody .wo-col.collapsed{flex:0 0 34px;width:34px;min-width:34px;max-width:34px}#productionBody.single .wo-col{flex:1 1 auto;width:auto;max-width:520px}#woShell{padding:8px 6px 2px}}
 
@@ -2037,6 +2041,7 @@
 
   <div class="modal-backdrop hidden" id="woTaskModal"><form class="modal" id="woTaskForm" style="width:min(560px,100%)"><div class="modal-head"><div><h3 id="woTaskTitle">Tarjeta</h3><small>Tarea o pendiente (no maneja plata)</small></div><button type="button" class="modal-close" data-close="woTaskModal">×</button></div><input type="hidden" id="woTaskId"/><div class="form-grid"><div class="field full"><label>¿Qué hay que hacer? *</label><input id="woTaskName" required/></div><div class="field full"><label>Notas</label><textarea id="woTaskNotes" rows="6"></textarea></div><div class="field"><label>Fecha</label><input id="woTaskDue" type="date"/></div><div class="field"><label>Columna</label><select id="woTaskCol"></select></div><div class="field full"><label>Tablero</label><select id="woTaskBoard"></select></div></div><div class="modal-actions"><button type="button" class="btn secondary hidden" id="woTaskDelete" style="margin-right:auto;color:#b42318">🗑 Eliminar</button><button type="button" class="btn secondary" data-close="woTaskModal">Cancelar</button><button type="submit" class="btn primary">Guardar</button></div></form></div>
   <div class="modal-backdrop hidden" id="woActModal"><div class="modal" style="width:min(520px,100%)"><div class="modal-head"><div><h3>🕘 Historial del tablero</h3><small>Quién movió qué (lo más reciente arriba)</small></div><button type="button" class="modal-close" data-close="woActModal">×</button></div><div id="woActList" class="wact-list"></div></div></div>
+  <div class="modal-backdrop hidden" id="woListModal"><div class="modal" id="woListBox" style="width:min(440px,100%)"></div></div>
   <div class="modal-backdrop hidden" id="woColorModal"><div class="modal" id="woColorBox" style="width:min(480px,100%)"></div></div>
   <div class="modal-backdrop hidden" id="woCardModal"><div class="modal cb" id="woCardBox" role="dialog" aria-label="Tarjeta"></div></div>
   <div class="modal-backdrop hidden" id="paymentHistoryModal">
@@ -4178,6 +4183,14 @@
     function woOwes(r){if(!r)return false;if(r.__task){const lo=woOrderOf(r);return lo?woOwesOrder(lo):!!r.por_cobrar}return woOwesOrder(r)}
     function woColOf(r){if(!r)return "";if(r.__task)return r.col==="done"&&woOwes(r)?"cobrar":r.col;if(r.status==="delivered")return woOwes(r)?"cobrar":"done";return (WO_COLS.find(c=>c.st.includes(r.status))||{}).k||""}
     const woDbCol=k=>k==="cobrar"?"done":k;
+    // V10.20: listas propias (production_columns) como en Trello: van después de una lista fija y sus tarjetas cuentan como ese estado (cartera, entregas y estado del pedido no cambian)
+    const woCxById=id=>(state.prodCols||[]).find(c=>c.id===id);
+    const woCxBase=c=>woDbCol(c.after_col);
+    const woColT=k=>((WO_COLS.find(c=>c.k===k)||{}).t||"").replace(/^\S+\s/,"");
+    function woCxDefs(boardId){return (state.prodCols||[]).filter(c=>(c.board_id||"")===(boardId||"")).sort((a,b)=>a.position-b.position||String(a.created_at).localeCompare(String(b.created_at))).map(c=>({k:"x:"+c.id,t:"📋 "+escapeHTML(c.name),st:[],help:`Lista propia. Para la cartera, las entregas y el pedido, sus tarjetas cuentan como “${woColT(c.after_col)}”.`,cx:c}))}
+    function woAllCols(boardId){const xs=woCxDefs(boardId),out=[];WO_COLS.forEach(c=>{out.push(c);xs.filter(x=>x.cx.after_col===c.k).forEach(x=>out.push(x))});return out}
+    function woCxOf(r){if(!r||!r.__task||!r.custom_col_id)return null;const c=woCxById(r.custom_col_id);return c&&(c.board_id||"")===(r.board_id||"")&&r.col===woCxBase(c)?c:null}
+    function woViewCol(r){const c=woCxOf(r);return c?"x:"+c.id:woColOf(r)}
     function woAskPay(o){if(!o)return;if(!hasPermission("payments.create")){showToast("💸 Queda en “Entregado sin pagar” hasta que registren el pago");return}const f=orderFinancial(o);setTimeout(()=>{if(confirm(`💸 ${workOrderRecipient(o)||"Este pedido"} todavía debe ${formatCOP(f.balance)}.\n\n¿Registrar el pago ahora?\n(Si no, la tarjeta se queda en “Entregado sin pagar” y pasa sola a “Pagado” cuando se registre el pago.)`))openPaymentModal(o.id)},380)}
     function woKey(r){return r.__task?"t:"+r.id:r.id}
     function woIsOpen(k){return woOpenAll?!woOpen.has(k):woOpen.has(k)}
@@ -4200,22 +4213,23 @@
     }
     function woUpdate(r,p){return r.__task?db.from("production_tasks").update(p).eq("id",r.id):db.from("work_orders").update(p).eq("id",r.id)}
     async function woDrop(key,colKey,idx){
-      const {isT,id,r:o}=woFind(key);if(!o||!WO_COLS.find(c=>c.k===colKey))return;
+      const {isT,id,r:o}=woFind(key);const cx=String(colKey).startsWith("x:")?woCxById(colKey.slice(2)):null;if(!o||!(cx||WO_COLS.find(c=>c.k===colKey)))return;
       if(!hasPermission("work_orders.update")){renderProduction();return showToast("No tienes permiso para mover tarjetas")}
+      if(cx&&!isT){renderProduction();return showToast("Este pedido no tiene tarjetas por ítem, así que no puede ir a una lista propia")}
       const manual=isT&&!o.work_order_id,ord=isT?woOrderOf(o):o;let eff=colKey;
       if(colKey==="cobrar"&&!manual&&!woOwes(o)){eff="done";showToast("🙌 Ese pedido ya está pagado: va a “Entregado y pagado”")}
-      const col=WO_COLS.find(c=>c.k===eff),real=woDbCol(eff);
+      const col=cx?{k:colKey,t:"📋 "+cx.name,st:[]}:WO_COLS.find(c=>c.k===eff),real=cx?woCxBase(cx):woDbCol(eff),cxId=cx?cx.id:null,cxNow=isT?((woCxOf(o)||{}).id||null):null;
       if(!isT&&!col.st.length){renderProduction();return showToast("Los pedidos no van en 📝 Pendientes: esa columna es para tareas")}
-      const flag=manual&&real==="done"&&eff==="cobrar";
-      const newStatus=isT?null:(col.st.includes(o.status)?o.status:col.st[0]),changed=isT?(o.col!==real||(manual&&!!o.por_cobrar!==flag)):newStatus!==o.status;
-      const askPay=eff==="done"&&!manual&&ord&&woOwes(o);
+      const flag=manual&&real==="done"&&(cx?cx.after_col==="cobrar":eff==="cobrar");
+      const newStatus=isT?null:(col.st.includes(o.status)?o.status:col.st[0]),changed=isT?(o.col!==real||cxNow!==cxId||(manual&&!!o.por_cobrar!==flag)):newStatus!==o.status;
+      const askPay=(cx?cx.after_col==="done":eff==="done")&&!manual&&ord&&woOwes(o);
       const live=(woLastCols.find(c=>c.k===eff)||{rows:[]}).rows,rows=live.filter(x=>woKey(x)!==key);
       if(!changed&&(idx==null||live.findIndex(x=>woKey(x)===key)===idx)){renderProduction();if(askPay)woAskPay(ord);return}
       let pos=null,ups=[];if(idx!=null){const r=woPlace(rows,Math.max(0,Math.min(idx,rows.length)));pos=r.pos;ups=r.ups}
-      if(isT){o.col=real;if(manual)o.por_cobrar=flag}else o.status=newStatus;o.board_position=pos;ups.forEach(u=>u.r.board_position=u.pos);
+      if(isT){o.col=real;if(!state.prodColsMissing)o.custom_col_id=cxId;if(manual)o.por_cobrar=flag}else o.status=newStatus;o.board_position=pos;ups.forEach(u=>u.r.board_position=u.pos);
       if(changed&&window.innerWidth<=600)woTab=askPay?"cobrar":eff;
       renderProduction();woJuice(key,changed?(askPay?"cobrar":eff):null);
-      const p={board_position:pos};if(isT){if(changed){p.col=real;if(manual)p.por_cobrar=flag}}else{p.updated_by=state.session.user.id;if(changed)p.status=newStatus}
+      const p={board_position:pos};if(isT){if(changed){p.col=real;if(!state.prodColsMissing)p.custom_col_id=cxId;if(manual)p.por_cobrar=flag}}else{p.updated_by=state.session.user.id;if(changed)p.status=newStatus}
       const res=await Promise.all([woUpdate(o,p),...ups.map(u=>woUpdate(u.r,{board_position:u.pos}))]);
       const bad=res.find(r=>r.error);if(bad){alert(bad.error.message);return loadProduction()}
       if(changed&&!isT){showToast(`✓ ${workOrderRecipient(o)||"Orden"}: ${workOrderStatusLabel(newStatus).toLowerCase()}`);afterOrderStatusChange(o,newStatus);await Promise.all([loadProduction(),loadDashboard()])}
@@ -4246,8 +4260,8 @@
     function woScroll(d){const b=$("productionBody");b.scrollBy({left:d*Math.max(240,b.clientWidth*.75),behavior:"smooth"})}
     async function woSetBoard(key,boardId){
       const f=woFind(key);if(!f.r)return;if(!hasPermission("work_orders.update"))return showToast("No tienes permiso");
-      f.r.board_id=boardId||null;f.r.board_position=null;renderProduction();
-      const {error}=await woUpdate(f.r,{board_id:boardId||null,board_position:null});if(error){alert(error.message);return loadProduction()}
+      const up={board_id:boardId||null,board_position:null};if(f.isT&&f.r.custom_col_id)up.custom_col_id=null;Object.assign(f.r,up);renderProduction();
+      const {error}=await woUpdate(f.r,up);if(error){alert(error.message);return loadProduction()}
       showToast(boardId?`📁 Pasó a ${woBoardById(boardId)?.name||"el tablero"}`:"🏠 Pasó al tablero general")
     }
     function woOpenBoard(id){woBoard=id||"";try{localStorage.setItem("tecniWoBoard",woBoard)}catch(e){}renderProduction();try{$("view-production").scrollIntoView({block:"start"})}catch(e){}}
@@ -4266,7 +4280,7 @@
     async function woDeleteBoard(id){const b=woBoardById(id);if(!b)return;if(!confirm(`¿Eliminar el tablero “${b.name}”?\n\nNo se borra ninguna tarjeta ni pedido: todo lo que tenía pasa al tablero 🏠 General.`))return;const {error}=await db.from("production_boards").delete().eq("id",id);if(error)return alert(error.message);state.prodBoards=state.prodBoards.filter(x=>x.id!==id);state.workOrders.forEach(o=>{if(o.board_id===id)o.board_id=null});(state.prodTasks||[]).forEach(t=>{if(t.board_id===id)t.board_id=null});woOpenBoard("");showToast("Tablero eliminado")}
     function woFillTaskForm(t,col){
       $("woTaskId").value=t?.id||"";$("woTaskTitle").textContent=t?"Tarjeta":"Nueva tarjeta";$("woTaskName").value=t?.title||"";$("woTaskNotes").value=t?.notes||"";$("woTaskDue").value=t?.due_date||"";
-      $("woTaskCol").innerHTML=WO_COLS.map(c=>`<option value="${c.k}">${c.t}</option>`).join("");$("woTaskCol").value=(t?woColOf(t):col)||"todo";
+      $("woTaskCol").innerHTML=woAllCols(t?t.board_id:woBoard).map(c=>`<option value="${c.k}">${c.t}</option>`).join("");$("woTaskCol").value=(t?woViewCol(t):col)||"todo";
       const bs=(state.prodBoards||[]).filter(b=>!b.archived_at||b.id===t?.board_id);$("woTaskBoard").innerHTML='<option value="">🏠 General (sin tablero)</option>'+bs.map(b=>`<option value="${b.id}">📁 ${escapeHTML(b.name)}</option>`).join("");$("woTaskBoard").value=t?(t.board_id||""):woBoard;
       $("woTaskDelete").classList.toggle("hidden",!t);openModal("woTaskModal");setTimeout(()=>{if(!t&&!$("woTaskForm").contains(document.activeElement))$("woTaskName").focus()},60)
     }
@@ -4274,14 +4288,51 @@
     function woEditTask(id){woOpenCard("t:"+id)}
     async function woSaveTask(e){
       e.preventDefault();if(!hasPermission("work_orders.update"))return showToast("No tienes permiso");
-      const id=$("woTaskId").value,p={title:$("woTaskName").value.trim(),notes:$("woTaskNotes").value.trim()||null,due_date:$("woTaskDue").value||null,col:woDbCol($("woTaskCol").value),board_id:$("woTaskBoard").value||null};if(!p.title)return;{const o0=id&&state.prodTasks.find(x=>x.id===id);if(!(o0&&o0.work_order_id))p.por_cobrar=$("woTaskCol").value==="cobrar"}
-      const old=id&&state.prodTasks.find(x=>x.id===id);if(old&&(woColOf(old)!==$("woTaskCol").value||old.board_id!==p.board_id))p.board_position=null;
+      const cv=$("woTaskCol").value,cx=cv.startsWith("x:")?woCxById(cv.slice(2)):null;
+      const id=$("woTaskId").value,p={title:$("woTaskName").value.trim(),notes:$("woTaskNotes").value.trim()||null,due_date:$("woTaskDue").value||null,col:cx?woCxBase(cx):woDbCol(cv),board_id:$("woTaskBoard").value||null};if(!p.title)return;if(!state.prodColsMissing)p.custom_col_id=cx?cx.id:null;{const o0=id&&state.prodTasks.find(x=>x.id===id);if(!(o0&&o0.work_order_id))p.por_cobrar=cx?cx.after_col==="cobrar":cv==="cobrar"}
+      const old=id&&state.prodTasks.find(x=>x.id===id);if(old&&(woViewCol(old)!==cv||old.board_id!==p.board_id))p.board_position=null;
       const r=id?await db.from("production_tasks").update(p).eq("id",id).select().single():await db.from("production_tasks").insert(p).select().single();if(r.error)return alert(r.error.message);
       const t=Object.assign(r.data,{__task:true});if(id)state.prodTasks=state.prodTasks.map(x=>x.id===id?t:x);else state.prodTasks.push(t);
       closeModal("woTaskModal");showToast(id?"Tarjeta guardada":"📝 Tarjeta creada");renderProduction()
     }
     async function woDeleteTask(id){const t=(state.prodTasks||[]).find(x=>x.id===id);if(!t||!confirm(`¿Eliminar la tarjeta “${t.title}”? Esto no se puede deshacer (si solo quieres quitarla de la vista, mejor archívala).`))return;const {error}=await db.from("production_tasks").delete().eq("id",id);if(error)return alert(error.message);state.prodTasks=state.prodTasks.filter(x=>x.id!==id);closeModal("woTaskModal");closeModal("woCardModal");showToast("Tarjeta eliminada");renderProduction()}
     try{$("woTaskForm").addEventListener("submit",woSaveTask);$("woTaskDelete").addEventListener("click",()=>woDeleteTask($("woTaskId").value));$("woDetailsBtn").addEventListener("click",()=>{woOpenAll=!woOpenAll;woOpen.clear();try{localStorage.setItem("tecniWoOpenAll",woOpenAll?"1":"0")}catch(e){}renderProduction()})}catch(e){console.warn(e)}
+    // V10.20: crear, renombrar, mover y eliminar listas propias
+    let woListEd=null;
+    function woListForm(c,after){
+      if(!hasPermission("work_orders.update"))return showToast("No tienes permiso");if(state.prodColsMissing)return alert("Falta pegar en Supabase el SQL de las listas propias (columnas-propias.sql).");
+      const bId=c?(c.board_id||""):woBoard,bName=bId?"📁 "+(woBoardById(bId)?.name||""):"🏠 General";woListEd={id:c?c.id:"",board:bId};
+      $("woListBox").innerHTML=`<div class="modal-head"><div><h3>${c?"✏️ Lista":"📋 Lista nueva"}</h3><small>${escapeHTML(bName)}</small></div><button type="button" class="modal-close" data-close="woListModal">×</button></div>
+        <div class="form-grid"><div class="field full"><label>Nombre de la lista *</label><input id="woListName" maxlength="60" placeholder="Por ejemplo: Jamundí" value="${escapeHTML(c?c.name:"")}"/></div>
+        <div class="field full"><label>¿Después de cuál lista va?</label><select id="woListAfter">${WO_COLS.map(w=>`<option value="${w.k}">${escapeHTML(w.t)}</option>`).join("")}</select></div>
+        <p class="subtle field full" id="woListHint" style="margin:0;font-size:12px"></p></div>
+        <div class="modal-actions">${c?`<button type="button" class="btn secondary" style="margin-right:auto;color:#b42318" onclick="window.woDeleteList('${c.id}')">🗑 Eliminar</button>`:""}<button type="button" class="btn secondary" data-close="woListModal">Cancelar</button><button type="button" class="btn primary" onclick="window.woSaveList()">${c?"Guardar":"Crear lista"}</button></div>`;
+      const sel=$("woListAfter"),hint=()=>{$("woListHint").textContent=`Las tarjetas que pongas en esta lista siguen contando como “${woColT(sel.value)}” para la cartera, las entregas y el estado del pedido.`};
+      sel.value=c?c.after_col:(after&&WO_COLS.find(w=>w.k===after)?after:"todo");sel.addEventListener("change",hint);hint();
+      $("woListBox").querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>closeModal("woListModal")));
+      $("woListName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();woSaveList()}});
+      openModal("woListModal");setTimeout(()=>$("woListName").focus(),60)
+    }
+    function woNewList(after){woListForm(null,after)}
+    function woEditList(id){const c=woCxById(id);if(c)woListForm(c)}
+    async function woSaveList(){
+      if(!woListEd)return;const name=$("woListName").value.trim(),after=$("woListAfter").value;if(!name){$("woListName").focus();return}
+      const old=woListEd.id&&woCxById(woListEd.id),same=woCxDefs(woListEd.board).filter(x=>x.cx.after_col===after&&x.cx.id!==woListEd.id);
+      const p={name,after_col:after};if(!old||old.after_col!==after)p.position=same.length?Math.max(...same.map(x=>x.cx.position))+1024:1024;
+      if(old&&old.after_col!==after&&!confirm(`Las tarjetas de “${old.name}” van a pasar a contar como “${woColT(after)}”. ¿Seguir?`))return;
+      let r;if(old){r=await db.from("production_columns").update(p).eq("id",old.id).select().single()}else{p.board_id=woListEd.board||null;r=await db.from("production_columns").insert(p).select().single()}
+      if(r.error)return alert(r.error.message);
+      if(old){const prev=woCxBase(old),ts=(state.prodTasks||[]).filter(t=>woCxOf(t)&&t.custom_col_id===old.id);Object.assign(old,r.data);const base=woCxBase(old);if(base!==prev&&ts.length){const rr=await db.from("production_tasks").update({col:base}).in("id",ts.map(t=>t.id));if(rr.error)alert(rr.error.message);else ts.forEach(t=>t.col=base)}}
+      else state.prodCols.push(r.data);
+      closeModal("woListModal");woListEd=null;showToast(old?"Lista guardada":`📋 Lista “${name}” creada`);if(old)await loadProduction();else renderProduction()
+    }
+    async function woDeleteList(id){
+      const c=woCxById(id);if(!c)return;const n=(state.prodTasks||[]).filter(t=>woCxOf(t)&&t.custom_col_id===id&&!t.archived_at).length;
+      if(!confirm(`¿Eliminar la lista “${c.name}”?${n?`\n\nSus ${n} tarjeta${n===1?"":"s"} NO se borran: vuelven a “${woColT(c.after_col)}”.`:""}`))return;
+      const {error}=await db.from("production_columns").delete().eq("id",id);if(error)return alert(error.message);
+      state.prodCols=state.prodCols.filter(x=>x.id!==id);(state.prodTasks||[]).forEach(t=>{if(t.custom_col_id===id)t.custom_col_id=null});closeModal("woListModal");showToast("Lista eliminada");renderProduction()
+    }
+    Object.assign(window,{woNewList,woEditList,woSaveList,woDeleteList});
     const woD={};
     function woDragInit(){
       const board=$("productionBody");if(!board||board.dataset.dragInit)return;board.dataset.dragInit="1";
@@ -4372,7 +4423,8 @@
     async function woQuickAdd(k,title){
       const col=(woLastCols.find(c=>c.k===k)||{rows:[]}).rows,last=col.length?col[col.length-1]:null;
       let pos=last&&last.board_position!=null?last.board_position+1024:null;
-      const p={title,col:woDbCol(k),por_cobrar:k==="cobrar",board_id:woBoard||null,board_position:pos};
+      const cx=String(k).startsWith("x:")?woCxById(k.slice(2)):null;
+      const p={title,col:cx?woCxBase(cx):woDbCol(k),por_cobrar:cx?cx.after_col==="cobrar":k==="cobrar",board_id:woBoard||null,board_position:pos};if(cx)p.custom_col_id=cx.id;
       const r=await db.from("production_tasks").insert(p).select().single();if(r.error)return alert(r.error.message);
       state.prodTasks.push(Object.assign(r.data,{__task:true}));{const t=document.querySelector(`[data-composer="${k}"] textarea`);if(t)t.value=""}woComposing=k;renderProduction()
     }
@@ -4388,7 +4440,7 @@
       const f=woCBRow();if(!f){woCloseCard();return}const r=f.r,isT=f.isT,can=hasPermission("work_orders.update"),key=woCB.key;
       const colK=woColOf(r),cl=woCl(r),done=cl.filter(x=>x.d).length,pct=cl.length?Math.round(done*100/cl.length):0;
       const bs=(state.prodBoards||[]).filter(b=>!b.archived_at||b.id===r.board_id);
-      const colSel=r.status==="cancelled"?'<b>Cancelado</b>':`<select ${can&&!r.archived_at?"":"disabled"} onchange="window.woCBMove(this.value)">${WO_COLS.filter(c=>isT||c.st.length).map(c=>`<option value="${c.k}" ${c.k===colK?"selected":""}>${escapeHTML(c.t.replace(/^\S+\s/,""))}</option>`).join("")}</select>`;
+      const colSel=r.status==="cancelled"?'<b>Cancelado</b>':`<select ${can&&!r.archived_at?"":"disabled"} onchange="window.woCBMove(this.value)">${(isT?woAllCols(r.board_id):WO_COLS.filter(c=>c.st.length)).map(c=>`<option value="${c.k}" ${c.k===woViewCol(r)?"selected":""}>${c.t.replace(/^\S+\s/,"")}</option>`).join("")}</select>`;
       const boardSel=state.prodMissing?"":`<select ${can?"":"disabled"} onchange="window.woCBBoard(this.value)"><option value="">🏠 General</option>${bs.map(b=>`<option value="${b.id}" ${b.id===r.board_id?"selected":""}>📁 ${escapeHTML(b.name)}</option>`).join("")}</select>`;
       const date=isT?r.due_date:r.promised_date;
       const items=isT?[]:(state.productionItems||[]).filter(i=>i.work_order_id===r.id);
@@ -4572,7 +4624,7 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
       if(woRT||!state.session)return;
       try{
         woRT=db.channel("produccion-en-vivo");
-        ["work_orders","work_order_items","production_tasks","production_boards","work_order_payments"].forEach(t=>woRT.on("postgres_changes",{event:"*",schema:"public",table:t},woRTRefresh));
+        ["work_orders","work_order_items","production_tasks","production_boards","work_order_payments",...(state.prodColsMissing?[]:["production_columns"])].forEach(t=>woRT.on("postgres_changes",{event:"*",schema:"public",table:t},woRTRefresh));
         woRT.subscribe(st=>{if(st==="SUBSCRIBED"&&woRT.__was)woRTRefresh();if(st==="SUBSCRIBED")woRT.__was=true});
       }catch(e){woRT=null}
     }
@@ -5626,7 +5678,7 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
       if(ordersRes.error){showToast("No fue posible cargar producción");return}
       state.workOrders=ordersRes.data||[];state.payments=paymentsRes.error?[]:(paymentsRes.data||[]);
       const ids=state.workOrders.filter(o=>o.status!=="cancelled").map(o=>o.id);state.productionItems=[];for(let i=0;i<ids.length;i+=150){const r=await db.from("work_order_items").select("id,work_order_id,quantity,unit,description,sort_order").in("work_order_id",ids.slice(i,i+150)).order("sort_order");if(!r.error)state.productionItems.push(...(r.data||[]))}
-      const [bRes,tRes,pRes,owRes,enRes]=await Promise.all([db.from("production_boards").select("*").order("created_at"),db.from("production_tasks").select("*").order("created_at"),db.rpc("team_list"),hasPermission("payments.view")?Promise.resolve({data:[]}):db.rpc("wo_por_cobrar"),db.rpc("wo_entregas")]);state.woEntregas=enRes&&!enRes.error?(enRes.data||[]):[];state.woTeam=pRes.error?[]:(pRes.data||[]);state.woOwedIds=new Set((owRes.error?[]:(owRes.data||[])).map(x=>typeof x==="string"?x:(x&&(x.wo_por_cobrar||x.id))).filter(Boolean));
+      const [bRes,tRes,pRes,owRes,enRes,cxRes]=await Promise.all([db.from("production_boards").select("*").order("created_at"),db.from("production_tasks").select("*").order("created_at"),db.rpc("team_list"),hasPermission("payments.view")?Promise.resolve({data:[]}):db.rpc("wo_por_cobrar"),db.rpc("wo_entregas"),db.from("production_columns").select("*").order("position")]);state.prodColsMissing=!!(cxRes&&cxRes.error);state.prodCols=state.prodColsMissing?[]:(cxRes.data||[]);state.woEntregas=enRes&&!enRes.error?(enRes.data||[]):[];state.woTeam=pRes.error?[]:(pRes.data||[]);state.woOwedIds=new Set((owRes.error?[]:(owRes.data||[])).map(x=>typeof x==="string"?x:(x&&(x.wo_por_cobrar||x.id))).filter(Boolean));
       state.prodMissing=!!(bRes.error||tRes.error);state.prodBoards=bRes.error?[]:(bRes.data||[]);state.prodTasks=tRes.error?[]:(tRes.data||[]).map(t=>(t.__task=true,t));
       renderProduction();woLoadActivity();woRTStart()
     }
@@ -5672,7 +5724,7 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
       menu.push(`<button type="button" onclick="window.woRespPick('${t.id}','t')">👤 Responsables</button>`);
       if(can)menu.push(`<button type="button" onclick="window.woComplete('${t.id}')">${t.completed_at?"○ Quitar “lista”":"✓ Marcar como lista"}</button>`);
       if(can&&t.archived_at)menu.push(`<hr><button type="button" onclick="window.woArchive(['${key}'],false)">↩ Sacar del archivo (volver al tablero)</button>`);
-      if(can&&!t.archived_at){menu.push('<hr><small class="wo-menu-label">Mover a:</small>'+WO_COLS.filter(c=>c.k!==woColOf(t)).map(c=>`<button type="button" onclick="window.woMoveTo('${key}','${c.k}')">${c.t}</button>`).join(''));menu.push(woBoardMenu(key,t.board_id));menu.push(`<hr><button type="button" onclick="window.woArchive(['${key}'],true)">📦 Archivar</button>`)}
+      if(can&&!t.archived_at){menu.push('<hr><small class="wo-menu-label">Mover a:</small>'+woAllCols(t.board_id).filter(c=>c.k!==woViewCol(t)).map(c=>`<button type="button" onclick="window.woMoveTo('${key}','${c.k}')">${c.t}</button>`).join(''));menu.push(woBoardMenu(key,t.board_id));menu.push(`<hr><button type="button" onclick="window.woArchive(['${key}'],true)">📦 Archivar</button>`)}
       if(can&&!lo)menu.push(`<button type="button" class="danger" onclick="window.woDeleteTask('${t.id}')">🗑 Eliminar tarjeta</button>`);
       return menu.join("")
     }
@@ -5762,8 +5814,9 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
       const doneSort=(a,b)=>String(b.delivered_at||b.updated_at).localeCompare(String(a.delivered_at||a.updated_at));
       const liveBoard=r=>!r.board_id||!woBoardById(r.board_id)||!woBoardById(r.board_id).archived_at;
       const activeBoards=(state.prodBoards||[]).filter(b=>!b.archived_at),linkedIds=woLinkedIds();
-      const cols=WO_COLS.map(c=>{
-        const all=[...state.workOrders.filter(o=>!linkedIds.has(o.id)&&!o.archived_at&&woColOf(o)===c.k&&match(o)&&(c.k!=="done"||String(o.delivered_at||o.updated_at||o.created_at)>=weekAgo)),...(state.prodTasks||[]).filter(t=>!t.archived_at&&woColOf(t)===c.k&&match(t))].filter(liveBoard).filter(r=>!woBoard||r.board_id===woBoard);
+      const defs=woAllCols(woBoard),dk=new Set(defs.map(c=>c.k)),vcol=t=>{const v=woViewCol(t);return dk.has(v)?v:woColOf(t)};
+      const cols=defs.map(c=>{
+        const all=[...(c.cx?[]:state.workOrders.filter(o=>!linkedIds.has(o.id)&&!o.archived_at&&woColOf(o)===c.k&&match(o)&&(c.k!=="done"||String(o.delivered_at||o.updated_at||o.created_at)>=weekAgo))),...(state.prodTasks||[]).filter(t=>!t.archived_at&&vcol(t)===c.k&&match(t))].filter(liveBoard).filter(r=>!woBoard||r.board_id===woBoard);
         let rows=all,folders=[];
         if(!woBoard&&!term){const inB=r=>r.board_id&&woBoardById(r.board_id);rows=all.filter(r=>!inB(r));folders=[]}
         return {...c,rows:order(rows,c.k==="done"?doneSort:c.k==="cobrar"?((a,b)=>-doneSort(a,b)):byDate),folders,count:rows.length}
@@ -5772,9 +5825,9 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
       if(!cols.some(c=>c.k===woTab))woTab="design";
       $("woTabs").innerHTML=cols.map(c=>`<button type="button" class="wo-tab${c.k===woTab?" on":""}" data-wotab="${c.k}">${c.t.split(" ")[0]} <b>${c.count}</b><span>${c.t.replace(/^\S+\s/,"")}</span></button>`).join("");
       const addBtn=k=>canUp&&!state.prodMissing?`<button type="button" class="wo-add" onclick="window.woNewTask('${k}')">＋ Añadir tarjeta</button>`:"";
-      const lmenu=c=>`<span class="table-actions"><button class="row-menu-btn wo-lmenu" type="button" aria-label="Acciones de la lista" title="Acciones de la lista" onclick="window.toggleRowMenu(this)">⋯</button><span class="row-menu-source" hidden>${canUp&&!state.prodMissing?`<button type="button" onclick="window.woCompose('${c.k}')">＋ Añadir una tarjeta</button>`:""}${canUp&&c.rows.length?`<button type="button" onclick="window.woArchiveColumn('${c.k}')">📦 Archivar todas las tarjetas de esta lista</button>`:""}<button type="button" onclick="window.woCollapse('${c.k}')">↔ Contraer lista</button><hr><small class="wo-menu-label">${escapeHTML(c.k==="done"?"Ya entregado y pagado · últimos 7 días":c.k==="cobrar"?"Se queda aquí hasta que registren el pago; ahí pasa solo a “Entregado y pagado”. Las tarjetas sueltas se mueven a mano.":c.help)}</small></span></span>`;
+      const lmenu=c=>`<span class="table-actions"><button class="row-menu-btn wo-lmenu" type="button" aria-label="Acciones de la lista" title="Acciones de la lista" onclick="window.toggleRowMenu(this)">⋯</button><span class="row-menu-source" hidden>${canUp&&!state.prodMissing?`<button type="button" onclick="window.woCompose('${c.k}')">＋ Añadir una tarjeta</button>`:""}${canUp&&c.rows.length?`<button type="button" onclick="window.woArchiveColumn('${c.k}')">📦 Archivar todas las tarjetas de esta lista</button>`:""}<button type="button" onclick="window.woCollapse('${c.k}')">↔ Contraer lista</button>${canUp&&!state.prodColsMissing?`<hr><button type="button" onclick="window.woNewList('${c.cx?c.cx.after_col:c.k}')">📋 Añadir una lista después de esta</button>${c.cx?`<button type="button" onclick="window.woEditList('${c.cx.id}')">✏️ Cambiar nombre o lugar</button><button type="button" class="danger" onclick="window.woDeleteList('${c.cx.id}')">🗑 Eliminar esta lista</button>`:""}`:""}<hr><small class="wo-menu-label">${escapeHTML(c.k==="done"?"Ya entregado y pagado · últimos 7 días":c.k==="cobrar"?"Se queda aquí hasta que registren el pago; ahí pasa solo a “Entregado y pagado”. Las tarjetas sueltas se mueven a mano.":c.help)}</small></span></span>`;
       const cBox=woComposing&&document.querySelector(`[data-composer="${woComposing}"]`),cTa=cBox&&cBox.querySelector("textarea"),cPrev={val:cTa?cTa.value:"",focus:!!(cBox&&cBox.contains(document.activeElement))};
-      $("productionBody").innerHTML=cols.map(c=>woCollapsed.has(c.k)?`<section class="wo-col col-${c.k} collapsed${c.k===woTab?" on":""}" data-col="${c.k}" title="Abrir lista" onclick="window.woCollapse('${c.k}')"><header><strong>${c.t.replace(/^\S+\s/,"")}</strong><b>${c.count}</b></header><div class="wo-list"></div></section>`:`<section class="wo-col col-${c.k}${c.k===woTab?" on":""}" data-col="${c.k}"><header><strong>${c.t}</strong><b>${c.count}</b>${lmenu(c)}</header><div class="wo-list">${c.folders.map(x=>woFolderCard(x.b,x.rows,c.k)).join("")}${c.rows.map(any).join("")}</div>${canUp&&!state.prodMissing?`<div class="tc-composer" data-composer="${c.k}"><button type="button" class="wo-add" onclick="window.woCompose('${c.k}')">＋ Añadir una tarjeta</button></div>`:""}</section>`).join("");
+      $("productionBody").innerHTML=cols.map(c=>woCollapsed.has(c.k)?`<section class="wo-col col-${c.cx?"custom":c.k} collapsed${c.k===woTab?" on":""}" data-col="${c.k}" title="Abrir lista" onclick="window.woCollapse('${c.k}')"><header><strong>${c.t.replace(/^\S+\s/,"")}</strong><b>${c.count}</b></header><div class="wo-list"></div></section>`:`<section class="wo-col col-${c.cx?"custom":c.k}${c.k===woTab?" on":""}" data-col="${c.k}"><header><strong>${c.t}</strong><b>${c.count}</b>${lmenu(c)}</header><div class="wo-list">${c.folders.map(x=>woFolderCard(x.b,x.rows,c.k)).join("")}${c.rows.map(any).join("")}</div>${canUp&&!state.prodMissing?`<div class="tc-composer" data-composer="${c.k}"><button type="button" class="wo-add" onclick="window.woCompose('${c.k}')">＋ Añadir una tarjeta</button></div>`:""}</section>`).join("")+(canUp&&!state.prodMissing&&!state.prodColsMissing?`<section class="wo-col wo-addlist"><button type="button" class="wo-add" onclick="window.woNewList()">＋ Añadir otra lista</button></section>`:"");
       woDragInit();if(woComposing)woCompose(woComposing,true,cPrev);woPulse();
     }
     async function cancelWorkOrder(id){const o=state.workOrders.find(x=>x.id===id);if(!o)return;if(!confirm(`¿Cancelar el pedido de ${workOrderRecipient(o)}? Úsalo cuando el cliente desistió y el trabajo ya no se hace. Se puede reactivar después.`))return;await changeWorkOrderStatus(id,"cancelled",null,true)}

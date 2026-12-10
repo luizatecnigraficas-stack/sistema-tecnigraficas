@@ -1383,7 +1383,7 @@
 
         <section class="view" id="view-payments">
           <div class="view-head"><div><h2>Pagos y cartera</h2><p>Abonos, saldos pendientes y pagos completos vinculados con órdenes de producción.</p></div></div>
-          <div class="ptabs cart-tabs" id="carteraTabs" role="tablist"><button type="button" class="ptab on" data-ctab="accounts" role="tab">👥 Cuentas de clientes<small>Lo que vamos entregando y nos pagan después</small></button><button type="button" class="ptab" data-ctab="orders" role="tab">🧾 Órdenes con saldo<span id="caOrdersDueBadge"></span><small>Se llenan solas: cotizaciones aprobadas que deben</small></button></div>
+          <div class="ptabs cart-tabs" id="carteraTabs" role="tablist"><button type="button" class="ptab on" data-ctab="accounts" role="tab">👥 Cuentas de clientes<small>Lo que vamos entregando y nos pagan después</small></button><button type="button" class="ptab" data-ctab="orders" role="tab">🧾 Órdenes con saldo<span id="caOrdersDueBadge"></span><small>Cada orden también queda sola en la cuenta del cliente</small></button></div>
           <div id="carteraAccountsPanel">
             <div class="today-grid">
               <div class="today-tile due"><span class="tt-label">🧾 Nos deben en cuentas</span><strong id="caStatDue">$ 0</strong><small id="caStatDueNote">&nbsp;</small></div>
@@ -2501,7 +2501,7 @@
       const [recentRes,specialDatesRes,ordersRes,paymentsRes,inventoryRes,inventoryVariantsRes,movRes,accRes]=await Promise.all([
         hasPermission("quotes.view")?db.from("quotes").select("id,quote_number,client_name,issue_date,total,status").order("created_at",{ascending:false}).limit(5):none,
         db.from("clients").select("id,kind,name,birthday,anniversary,active,phone").eq("active",true),
-        (canOrders||canPay)?db.from("work_orders").select("id,order_number,client_name,status,promised_date,source_quote_total"):none,
+        (canOrders||canPay)?db.from("work_orders").select("id,order_number,client_id,client_name,status,promised_date,source_quote_total"):none,
         canPay?db.from("work_order_payments").select("work_order_id,amount,payment_date,status"):none,
         hasPermission("inventory.view")?db.from("inventory_items").select("id,code,name,unit,current_stock,minimum_stock,active,has_variants").eq("active",true).order("current_stock",{ascending:true}):none,
         hasPermission("inventory.view")?db.from("inventory_variants").select("id,inventory_item_id,code,label,current_stock,minimum_stock,active").eq("active",true):none,
@@ -2523,10 +2523,11 @@
       }
       $("todayDueTile").classList.toggle("hidden",!canPay);$("todayCollectCard").classList.toggle("hidden",!canPay);
       if(canPay){
-        const pays=paymentsRes.data||[],fin=(ordersRes.data||[]).filter(o=>o.status!=="cancelled").map(o=>({order:o,...orderFinancial(o,pays)})).filter(x=>x.balance>.01);
+        // V10.25b: las órdenes con cliente ya entran solas a su cuenta de Cartera (trigger cartera_sync_work_order); aquí solo se suman las órdenes SIN cliente para no contar doble
+        const pays=paymentsRes.data||[],fin=(ordersRes.data||[]).filter(o=>o.status!=="cancelled"&&!o.client_id).map(o=>({order:o,...orderFinancial(o,pays)})).filter(x=>x.balance>.01);
         const accounts=accRes.error?[]:(accRes.data||[]).filter(a=>a.status==="open"&&numberValue(a.balance)>.01);
         const total=fin.reduce((a,x)=>a+x.balance,0)+accounts.reduce((a,x)=>a+numberValue(x.balance),0);
-        {const n=accounts.length+fin.length;$("todayDue").textContent=n?String(n):"0";}const parts=[];if(accounts.length)parts.push(`${accounts.length} cuenta${accounts.length===1?"":"s"} abierta${accounts.length===1?"":"s"}`);if(fin.length)parts.push(`${fin.length} ${fin.length===1?"orden":"órdenes"} con saldo`);$("todayDueNote").textContent=parts.join(" · ")||"Nadie nos debe 🎉";
+        {const n=accounts.length+fin.length;$("todayDue").textContent=n?String(n):"0";}const parts=[];if(accounts.length)parts.push(`${accounts.length} cuenta${accounts.length===1?"":"s"} abierta${accounts.length===1?"":"s"}`);if(fin.length)parts.push(`${fin.length} ${fin.length===1?"orden":"órdenes"} sin cliente`);$("todayDueNote").textContent=parts.join(" · ")||"Nadie nos debe 🎉";
         state.collectAccounts=accounts.slice().sort((a,b)=>numberValue(b.balance)-numberValue(a.balance));
         // V10.25: "Por cobrar" también muestra las órdenes con saldo (abono parcial o sin pago), no solo las cuentas
         const collect=[...accounts.map(a=>({name:a.client_name,label:a.label||"Cuenta",balance:numberValue(a.balance),btn:`window.sendCollectMessage('${a.client_account_id}')`})),...fin.map(x=>({name:x.order.client_name,label:`${x.order.order_number||"Orden"} · debe ${formatCOP(x.balance)}`,balance:x.balance,btn:`window.sendOrderCollect('${x.order.id}')`}))].sort((a,b)=>b.balance-a.balance);
@@ -3195,10 +3196,10 @@
     async function loadFinBalance(){
       const box=$("finBalance");if(!box)return;
       try{finEnsureObligations()}catch(e){}
-      const [sv,ca,pr,gf,wo,wp]=await Promise.all([db.from("finance_savings").select("*").eq("active",true).order("created_at"),db.from("client_account_balances").select("balance"),db.from("supplier_account_balances").select("balance"),(async()=>{const c=await db.from("gf_clients").select("id").eq("is_tecni",true).maybeSingle();if(!c.data)return{data:[]};const b=await db.from("gf_client_balances").select("balance").eq("client_id",c.data.id).maybeSingle();return{data:[{side:"gf",amount:Number(b.data?.balance||0)}]}})(),db.from("work_orders").select("id,status,source_quote_total"),db.from("work_order_payments").select("work_order_id,amount,status")]);
+      const [sv,ca,pr,gf,wo,wp]=await Promise.all([db.from("finance_savings").select("*").eq("active",true).order("created_at"),db.from("client_account_balances").select("balance"),db.from("supplier_account_balances").select("balance"),(async()=>{const c=await db.from("gf_clients").select("id").eq("is_tecni",true).maybeSingle();if(!c.data)return{data:[]};const b=await db.from("gf_client_balances").select("balance").eq("client_id",c.data.id).maybeSingle();return{data:[{side:"gf",amount:Number(b.data?.balance||0)}]}})(),db.from("work_orders").select("id,client_id,status,source_quote_total"),db.from("work_order_payments").select("work_order_id,amount,status")]);
       finBal.gf=(gf.data||[]).reduce((t,x)=>t+(x.side==="gf"?1:-1)*Number(x.amount||0),0);
       if(sv.error){box.innerHTML=`<div class="empty">No pude cargar los ahorros: ${escapeHTML(sv.error.message)}</div>`;return}
-      finBal.savings=sv.data||[];finBal.cartera=(ca.data||[]).reduce((t,x)=>t+Math.max(0,Number(x.balance||0)),0)+(wo.error||wp.error||!hasPermission("payments.view")?0:(wo.data||[]).filter(o=>o.status!=="cancelled").reduce((t,o)=>t+orderFinancial(o,wp.data||[]).balance,0));finBal.proveedores=(pr.data||[]).reduce((t,x)=>t+Math.max(0,Number(x.balance||0)),0);
+      finBal.savings=sv.data||[];finBal.cartera=(ca.data||[]).reduce((t,x)=>t+Math.max(0,Number(x.balance||0)),0)+(wo.error||wp.error||!hasPermission("payments.view")?0:(wo.data||[]).filter(o=>o.status!=="cancelled"&&!o.client_id).reduce((t,o)=>t+orderFinancial(o,wp.data||[]).balance,0));finBal.proveedores=(pr.data||[]).reduce((t,x)=>t+Math.max(0,Number(x.balance||0)),0);
       renderFinBalance();
     }
     function finSavingAt(sv){if(!sv.return_date||!Number(sv.monthly_add||0))return null;const n=new Date(),r=new Date(sv.return_date+"T12:00:00"),m=Math.max(0,(r.getFullYear()-n.getFullYear())*12+r.getMonth()-n.getMonth());return Number(sv.amount||0)+m*Number(sv.monthly_add)}
@@ -3215,7 +3216,7 @@
         <section class="fin-card"><div class="fin-card-head"><h3>💚 Lo que tiene</h3>${can?`<button class="btn secondary" type="button" onclick="window.finSavingNew()">+ Ahorro</button>`:""}</div>
           ${row("Plata en las cuentas",accounts.map(a=>escapeHTML(a.name)).join(", "),formatCOP(accTotal))}
           ${mine.length?mine.map(savRow).join(""):row("Ahorros","Todavía no hay ahorros anotados","$ 0")}
-          ${row("Nos deben los clientes","Cuentas + órdenes con saldo",formatCOP(finBal.cartera),`<button class="mini" type="button" onclick="document.querySelector('[data-view=payments]')?.click()">Ver</button>`)}
+          ${row("Nos deben los clientes","Cartera pendiente",formatCOP(finBal.cartera),`<button class="mini" type="button" onclick="document.querySelector('[data-view=payments]')?.click()">Ver</button>`)}
           ${gfHave?row("Nos debe gran formato","Cuenta con Paul",formatCOP(gfHave),gfBtn):""}
         </section>
         <section class="fin-card"><div class="fin-card-head"><h3>❤️ Lo que debe</h3>${can?`<button class="btn secondary" type="button" onclick="window.finDebtNew()">+ Deuda</button>`:""}</div>
@@ -3396,8 +3397,8 @@
       $("caStatPending").textContent=open.reduce((a,r)=>a+numberValue(r.pending_delivery),0);
       renderCartera();
     }
-    // V10.25: "Nos deben" = cuentas de clientes + órdenes con saldo (las órdenes con abono pendiente entran solas)
-    function caRenderDue(){if(!$("caStatDue")||!ca.due)return;const ord=state.ordersDue||[],acc=ca.due.reduce((a,r)=>a+numberValue(r.balance),0),o=ord.reduce((a,b)=>a+b,0);$("caStatDue").textContent=formatCOP(acc+o);const parts=[];if(ca.due.length)parts.push(`${ca.due.length} cuenta${ca.due.length===1?"":"s"}`);if(ord.length)parts.push(`${ord.length} orden${ord.length===1?"":"es"}`);$("caStatDueNote").textContent=parts.length?parts.join(" + ")+" con saldo":"Nadie nos debe 🎉";const ob=$("caOrdersDueBadge");if(ob)ob.textContent=ord.length?` (${ord.length})`:""}
+    // V10.25: "Nos deben" = cuentas de clientes (que ya traen solas las órdenes con cliente) + órdenes sin cliente con saldo
+    function caRenderDue(){if(!$("caStatDue")||!ca.due)return;const ord=state.ordersDue||[],acc=ca.due.reduce((a,r)=>a+numberValue(r.balance),0),o=ord.reduce((a,b)=>a+b,0);$("caStatDue").textContent=formatCOP(acc+o);const parts=[];if(ca.due.length)parts.push(`${ca.due.length} cuenta${ca.due.length===1?"":"s"}`);if(ord.length)parts.push(`${ord.length} ${ord.length===1?"orden":"órdenes"} sin cliente`);$("caStatDueNote").textContent=parts.length?parts.join(" + ")+" con saldo":"Nadie nos debe 🎉";const ob=$("caOrdersDueBadge");if(ob)ob.textContent=ord.length?` (${ord.length})`:""}
     function renderCartera(){
       if(ca.missing)return;const term=caKey($("caSearch").value),f=$("caFilter").value;
       const rows=ca.rows.filter(r=>(!term||caKey(r.client_name+" "+r.label).includes(term))&&(f==="all"||(f==="due"?(r.is_fund?r.status==="open":numberValue(r.balance)>.01):f==="closed"?r.status==="closed":r.status==="open")))
@@ -6021,7 +6022,7 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
         if(hasPermission("payments.create")&&x.balance>.01)actions.unshift(`<button class="mini success" onclick="window.openPaymentModal('${o.id}')">Registrar</button>`);
         return `<tr><td><strong>${escapeHTML(o.order_number)}</strong><br><small>${escapeHTML(o.quote_number)}</small></td><td>${escapeHTML(workOrderRecipient(o))}${o.recipient_mode==="company_contact"&&o.contact_name?`<br><small>Atención: ${escapeHTML(o.contact_name)}</small>`:""}</td><td class="money">${formatCOP(x.total)}</td><td class="money"><strong>${formatCOP(x.paid)}</strong></td><td class="money"><strong>${formatCOP(x.balance)}</strong></td><td>${paymentStatusBadge(x.status)}</td><td>${last?`${formatDate(last.payment_date)}<br><small>${escapeHTML(paymentMethodText[last.method]||last.method)} · ${formatCOP(last.amount)}</small>`:"—"}</td><td><div class="table-actions">${actions.join("")}</div></td></tr>`
       }).join(""):`<tr><td colspan="8" class="empty">${filter==="due"?"Ninguna orden debe plata 🎉":"No hay órdenes que coincidan con el filtro."}</td></tr>`;
-      state.ordersDue=finances.filter(x=>x.balance>.01).map(x=>x.balance);caRenderDue()
+      state.ordersDue=finances.filter(x=>x.balance>.01&&!x.order.client_id).map(x=>x.balance);caRenderDue()
     }
     async function ensurePaymentOrder(orderId){
       const {data:fresh,error:oe}=await db.from("work_orders").select("*").eq("id",orderId).single();if(oe)throw oe;let order=fresh;state.workOrders=mergeById(state.workOrders,[fresh]);

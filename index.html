@@ -1383,7 +1383,7 @@
 
         <section class="view" id="view-payments">
           <div class="view-head"><div><h2>Pagos y cartera</h2><p>Abonos, saldos pendientes y pagos completos vinculados con órdenes de producción.</p></div></div>
-          <div class="ptabs cart-tabs" id="carteraTabs" role="tablist"><button type="button" class="ptab on" data-ctab="accounts" role="tab">👥 Cuentas de clientes<small>Lo que vamos entregando y nos pagan después</small></button><button type="button" class="ptab" data-ctab="orders" role="tab">🧾 Órdenes con saldo<small>Ventas del sistema con abono pendiente</small></button></div>
+          <div class="ptabs cart-tabs" id="carteraTabs" role="tablist"><button type="button" class="ptab on" data-ctab="accounts" role="tab">👥 Cuentas de clientes<small>Lo que vamos entregando y nos pagan después</small></button><button type="button" class="ptab" data-ctab="orders" role="tab">🧾 Órdenes con saldo<span id="caOrdersDueBadge"></span><small>Se llenan solas: cotizaciones aprobadas que deben</small></button></div>
           <div id="carteraAccountsPanel">
             <div class="today-grid">
               <div class="today-tile due"><span class="tt-label">🧾 Nos deben en cuentas</span><strong id="caStatDue">$ 0</strong><small id="caStatDueNote">&nbsp;</small></div>
@@ -1401,7 +1401,7 @@
             <div class="stat"><div class="stat-label">Órdenes con saldo</div><div class="stat-value" id="paymentStatDue">0</div><div class="stat-note">Sin pago o pago parcial</div></div>
             <div class="stat"><div class="stat-label">Pagos registrados</div><div class="stat-value" id="paymentStatCount">0</div><div class="stat-note">Movimientos activos</div></div>
           </div>
-          <div class="toolbar"><input class="search" id="paymentSearch" placeholder="Buscar por orden, cotización o cliente…" /><select id="paymentStatusFilter" class="search" style="flex:0 0 190px"><option value="">Todos los pagos</option><option value="unpaid">Sin pago</option><option value="partial">Abono parcial</option><option value="paid">Pagada</option></select><button class="btn secondary" id="paymentRefreshButton">Actualizar</button><button class="btn secondary" id="paymentsProductionButton">Ver producción</button></div>
+          <div class="toolbar"><input class="search" id="paymentSearch" placeholder="Buscar por orden, cotización o cliente…" /><select id="paymentStatusFilter" class="search" style="flex:0 0 190px"><option value="due" selected>Pendientes (deben)</option><option value="unpaid">Sin pago</option><option value="partial">Abono parcial</option><option value="paid">Pagadas</option><option value="">Todas</option></select><button class="btn secondary" id="paymentRefreshButton">Actualizar</button><button class="btn secondary" id="paymentsProductionButton">Ver producción</button></div>
           <div class="table-wrap"><table class="table"><thead><tr><th>Orden</th><th>Cliente</th><th>Valor aprobado</th><th>Pagado</th><th>Saldo</th><th>Estado</th><th>Último pago</th><th>Acciones</th></tr></thead><tbody id="paymentsBody"></tbody></table></div>
                   </div>
         </section>
@@ -2523,11 +2523,14 @@
       }
       $("todayDueTile").classList.toggle("hidden",!canPay);$("todayCollectCard").classList.toggle("hidden",!canPay);
       if(canPay){
-        const pays=paymentsRes.data||[],fin=(ordersRes.data||[]).filter(o=>o.status!=="cancelled").map(o=>orderFinancial(o,pays)).filter(x=>x.balance>.01);
+        const pays=paymentsRes.data||[],fin=(ordersRes.data||[]).filter(o=>o.status!=="cancelled").map(o=>({order:o,...orderFinancial(o,pays)})).filter(x=>x.balance>.01);
         const accounts=accRes.error?[]:(accRes.data||[]).filter(a=>a.status==="open"&&numberValue(a.balance)>.01);
         const total=fin.reduce((a,x)=>a+x.balance,0)+accounts.reduce((a,x)=>a+numberValue(x.balance),0);
         {const n=accounts.length+fin.length;$("todayDue").textContent=n?String(n):"0";}const parts=[];if(accounts.length)parts.push(`${accounts.length} cuenta${accounts.length===1?"":"s"} abierta${accounts.length===1?"":"s"}`);if(fin.length)parts.push(`${fin.length} ${fin.length===1?"orden":"órdenes"} con saldo`);$("todayDueNote").textContent=parts.join(" · ")||"Nadie nos debe 🎉";
-        state.collectAccounts=accounts.slice().sort((a,b)=>numberValue(b.balance)-numberValue(a.balance));$("todayCollectCard").classList.remove("hidden");$("todayCollect").innerHTML=state.collectAccounts.length?state.collectAccounts.slice(0,8).map(a=>`<div class="special-date-row"><div class="special-date-copy"><strong>${escapeHTML(a.client_name||"Cliente")}</strong><span>${escapeHTML(a.label||"Cuenta")}</span></div><button type="button" class="mini success" onclick="window.sendCollectMessage('${a.client_account_id}')">💬 Cobrar</button></div>`).join("")+(state.collectAccounts.length>8?`<div class="empty" style="padding:8px!important">+ ${state.collectAccounts.length-8} más en Cartera</div>`:""):'<div class="empty">Nadie nos debe 🎉</div>';
+        state.collectAccounts=accounts.slice().sort((a,b)=>numberValue(b.balance)-numberValue(a.balance));
+        // V10.25: "Por cobrar" también muestra las órdenes con saldo (abono parcial o sin pago), no solo las cuentas
+        const collect=[...accounts.map(a=>({name:a.client_name,label:a.label||"Cuenta",balance:numberValue(a.balance),btn:`window.sendCollectMessage('${a.client_account_id}')`})),...fin.map(x=>({name:x.order.client_name,label:`${x.order.order_number||"Orden"} · debe ${formatCOP(x.balance)}`,balance:x.balance,btn:`window.sendOrderCollect('${x.order.id}')`}))].sort((a,b)=>b.balance-a.balance);
+        $("todayCollectCard").classList.remove("hidden");$("todayCollect").innerHTML=collect.length?collect.slice(0,8).map(a=>`<div class="special-date-row"><div class="special-date-copy"><strong>${escapeHTML(a.name||"Cliente")}</strong><span>${escapeHTML(a.label)}</span></div><button type="button" class="mini success" onclick="${a.btn}">💬 Cobrar</button></div>`).join("")+(collect.length>8?`<div class="empty" style="padding:8px!important">+ ${collect.length-8} más en Cartera</div>`:""):'<div class="empty">Nadie nos debe 🎉</div>';
       }
       $("todayPayTile").classList.toggle("hidden",!canFin);
       renderDashboardInventoryAlerts(inventoryRes,inventoryVariantsRes);if(canFin)loadFinanceObligations().catch(()=>null)
@@ -3192,10 +3195,10 @@
     async function loadFinBalance(){
       const box=$("finBalance");if(!box)return;
       try{finEnsureObligations()}catch(e){}
-      const [sv,ca,pr,gf]=await Promise.all([db.from("finance_savings").select("*").eq("active",true).order("created_at"),db.from("client_account_balances").select("balance"),db.from("supplier_account_balances").select("balance"),(async()=>{const c=await db.from("gf_clients").select("id").eq("is_tecni",true).maybeSingle();if(!c.data)return{data:[]};const b=await db.from("gf_client_balances").select("balance").eq("client_id",c.data.id).maybeSingle();return{data:[{side:"gf",amount:Number(b.data?.balance||0)}]}})()]);
+      const [sv,ca,pr,gf,wo,wp]=await Promise.all([db.from("finance_savings").select("*").eq("active",true).order("created_at"),db.from("client_account_balances").select("balance"),db.from("supplier_account_balances").select("balance"),(async()=>{const c=await db.from("gf_clients").select("id").eq("is_tecni",true).maybeSingle();if(!c.data)return{data:[]};const b=await db.from("gf_client_balances").select("balance").eq("client_id",c.data.id).maybeSingle();return{data:[{side:"gf",amount:Number(b.data?.balance||0)}]}})(),db.from("work_orders").select("id,status,source_quote_total"),db.from("work_order_payments").select("work_order_id,amount,status")]);
       finBal.gf=(gf.data||[]).reduce((t,x)=>t+(x.side==="gf"?1:-1)*Number(x.amount||0),0);
       if(sv.error){box.innerHTML=`<div class="empty">No pude cargar los ahorros: ${escapeHTML(sv.error.message)}</div>`;return}
-      finBal.savings=sv.data||[];finBal.cartera=(ca.data||[]).reduce((t,x)=>t+Math.max(0,Number(x.balance||0)),0);finBal.proveedores=(pr.data||[]).reduce((t,x)=>t+Math.max(0,Number(x.balance||0)),0);
+      finBal.savings=sv.data||[];finBal.cartera=(ca.data||[]).reduce((t,x)=>t+Math.max(0,Number(x.balance||0)),0)+(wo.error||wp.error||!hasPermission("payments.view")?0:(wo.data||[]).filter(o=>o.status!=="cancelled").reduce((t,o)=>t+orderFinancial(o,wp.data||[]).balance,0));finBal.proveedores=(pr.data||[]).reduce((t,x)=>t+Math.max(0,Number(x.balance||0)),0);
       renderFinBalance();
     }
     function finSavingAt(sv){if(!sv.return_date||!Number(sv.monthly_add||0))return null;const n=new Date(),r=new Date(sv.return_date+"T12:00:00"),m=Math.max(0,(r.getFullYear()-n.getFullYear())*12+r.getMonth()-n.getMonth());return Number(sv.amount||0)+m*Number(sv.monthly_add)}
@@ -3212,7 +3215,7 @@
         <section class="fin-card"><div class="fin-card-head"><h3>💚 Lo que tiene</h3>${can?`<button class="btn secondary" type="button" onclick="window.finSavingNew()">+ Ahorro</button>`:""}</div>
           ${row("Plata en las cuentas",accounts.map(a=>escapeHTML(a.name)).join(", "),formatCOP(accTotal))}
           ${mine.length?mine.map(savRow).join(""):row("Ahorros","Todavía no hay ahorros anotados","$ 0")}
-          ${row("Nos deben los clientes","Cartera pendiente",formatCOP(finBal.cartera),`<button class="mini" type="button" onclick="document.querySelector('[data-view=payments]')?.click()">Ver</button>`)}
+          ${row("Nos deben los clientes","Cuentas + órdenes con saldo",formatCOP(finBal.cartera),`<button class="mini" type="button" onclick="document.querySelector('[data-view=payments]')?.click()">Ver</button>`)}
           ${gfHave?row("Nos debe gran formato","Cuenta con Paul",formatCOP(gfHave),gfBtn):""}
         </section>
         <section class="fin-card"><div class="fin-card-head"><h3>❤️ Lo que debe</h3>${can?`<button class="btn secondary" type="button" onclick="window.finDebtNew()">+ Deuda</button>`:""}</div>
@@ -3388,11 +3391,13 @@
       if(bal.error){ca.missing=true;$("caGrid").innerHTML='<div class="pgrid-empty">Falta un pasito: corre el archivo <strong>cartera-clientes.sql</strong> en Supabase para activar las cuentas de clientes.</div>';return}
       ca.missing=false;ca.rows=bal.data||[];
       const open=ca.rows.filter(r=>r.status==="open"),due=ca.rows.filter(r=>!r.is_fund&&numberValue(r.balance)>.01);
-      $("caStatDue").textContent=formatCOP(due.reduce((a,r)=>a+numberValue(r.balance),0));$("caStatDueNote").textContent=due.length?`${due.length} cuenta${due.length===1?"":"s"} con saldo`:"Nadie nos debe 🎉";
+      ca.due=due;caRenderDue();
       $("caStatOpen").textContent=open.length;$("caStatMonth").textContent=formatCOP((pays.data||[]).filter(p=>p.kind==="payment").reduce((a,p)=>a+numberValue(p.amount),0));
       $("caStatPending").textContent=open.reduce((a,r)=>a+numberValue(r.pending_delivery),0);
       renderCartera();
     }
+    // V10.25: "Nos deben" = cuentas de clientes + órdenes con saldo (las órdenes con abono pendiente entran solas)
+    function caRenderDue(){if(!$("caStatDue")||!ca.due)return;const ord=state.ordersDue||[],acc=ca.due.reduce((a,r)=>a+numberValue(r.balance),0),o=ord.reduce((a,b)=>a+b,0);$("caStatDue").textContent=formatCOP(acc+o);const parts=[];if(ca.due.length)parts.push(`${ca.due.length} cuenta${ca.due.length===1?"":"s"}`);if(ord.length)parts.push(`${ord.length} orden${ord.length===1?"":"es"}`);$("caStatDueNote").textContent=parts.length?parts.join(" + ")+" con saldo":"Nadie nos debe 🎉";const ob=$("caOrdersDueBadge");if(ob)ob.textContent=ord.length?` (${ord.length})`:""}
     function renderCartera(){
       if(ca.missing)return;const term=caKey($("caSearch").value),f=$("caFilter").value;
       const rows=ca.rows.filter(r=>(!term||caKey(r.client_name+" "+r.label).includes(term))&&(f==="all"||(f==="due"?(r.is_fund?r.status==="open":numberValue(r.balance)>.01):f==="closed"?r.status==="closed":r.status==="open")))
@@ -5927,7 +5932,11 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
       const text=q.status==="approved"?`📄 *Tecnigráficas · Cotización ${q.quote_number}*\n\nHola${first?`, ${first}`:""} 👋 Aquí tienes tu cotización aprobada, con el detalle y cómo pagar el abono:\n${url}\n\nGracias por confiar en nosotros 💛`:`📄 *Tecnigráficas · Cotización ${q.quote_number}*\n\nHola${first?`, ${first}`:""} 👋 Te compartimos tu cotización. Desde este link la puedes revisar y, si te gusta, aprobarla con un clic ✅\n${url}\n\nCualquier duda, aquí estamos. ¡Gracias por elegirnos! 💛`;
       openWhatsApp(phone,text)}
     window.sendQuoteLink=sendQuoteLink;
-    window.sendGreeting=sendGreeting;window.sendCollectMessage=sendCollectMessage;
+    async function sendOrderCollect(orderId){
+      try{const [o,p]=await Promise.all([db.from("work_orders").select("*").eq("id",orderId).single(),db.from("work_order_payments").select("work_order_id,amount,status").eq("work_order_id",orderId)]);if(o.error)throw o.error;
+        const order=o.data,f=orderFinancial(order,p.data||[]);if(f.balance<=.01)return showToast("Esta orden ya está pagada ✓");const n=orderGreetingName(order);
+        sendOrderWhatsApp(order,`🧾 *Tecnigráficas · Saldo pendiente*\n\nHola${n?`, ${n}`:""} 👋 Te recordamos que del pedido *${order.order_number}* queda un saldo pendiente de *${formatCOP(f.balance)}*${f.paid>.01?` (valor ${formatCOP(f.total)}, abonado ${formatCOP(f.paid)})`:""}.\n\nPuedes pagarlo a la llave Bre-B *@tecnigraficas*.\n\nSi ya realizaste el pago, ¡muchas gracias! Ignora este mensaje 💛`)}catch(err){alert(err.message)}}
+    window.sendGreeting=sendGreeting;window.sendCollectMessage=sendCollectMessage;window.sendOrderCollect=sendOrderCollect;
     function afterOrderStatusChange(order,status){
       if(!order)return;const who=order.client_name||"El cliente";
       setTimeout(()=>{
@@ -6002,7 +6011,7 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
       const term=$("paymentSearch").value.trim().toLowerCase(),filter=$("paymentStatusFilter").value;
       const activeOrders=state.workOrders.filter(o=>o.status!=="cancelled");
       const finances=activeOrders.map(o=>({order:o,...orderFinancial(o)}));
-      const rows=finances.filter(x=>{const related=state.payments.filter(p=>p.work_order_id===x.order.id);const searchable=[x.order.order_number,x.order.quote_number,x.order.client_name,x.order.contact_name,...related.flatMap(p=>[p.receipt_number,p.physical_receipt_number,p.reference])];return (!filter||x.status===filter)&&(!term||searchable.some(v=>String(v||"").toLowerCase().includes(term)))});
+      const rows=finances.filter(x=>{const related=state.payments.filter(p=>p.work_order_id===x.order.id);const searchable=[x.order.order_number,x.order.quote_number,x.order.client_name,x.order.contact_name,...related.flatMap(p=>[p.receipt_number,p.physical_receipt_number,p.reference])];return (!filter||(filter==="due"?x.status!=="paid":x.status===filter))&&(!term||searchable.some(v=>String(v||"").toLowerCase().includes(term)))});
       $("paymentStatReceivable").textContent=formatCOP(finances.reduce((a,x)=>a+x.balance,0));
       $("paymentStatMonth").textContent=formatCOP(state.payments.filter(p=>p.status==="active"&&isCurrentMonth(p.payment_date)).reduce((a,p)=>a+Number(p.amount||0),0));
       $("paymentStatDue").textContent=finances.filter(x=>x.balance>.01).length;
@@ -6011,7 +6020,8 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
         const o=x.order,last=x.last;const actions=[`<button class="mini" onclick="window.openPaymentHistory('${o.id}')">Ver pagos</button>`,`<button class="mini" onclick="window.openWorkOrder('${o.id}')">Abrir orden</button>`];
         if(hasPermission("payments.create")&&x.balance>.01)actions.unshift(`<button class="mini success" onclick="window.openPaymentModal('${o.id}')">Registrar</button>`);
         return `<tr><td><strong>${escapeHTML(o.order_number)}</strong><br><small>${escapeHTML(o.quote_number)}</small></td><td>${escapeHTML(workOrderRecipient(o))}${o.recipient_mode==="company_contact"&&o.contact_name?`<br><small>Atención: ${escapeHTML(o.contact_name)}</small>`:""}</td><td class="money">${formatCOP(x.total)}</td><td class="money"><strong>${formatCOP(x.paid)}</strong></td><td class="money"><strong>${formatCOP(x.balance)}</strong></td><td>${paymentStatusBadge(x.status)}</td><td>${last?`${formatDate(last.payment_date)}<br><small>${escapeHTML(paymentMethodText[last.method]||last.method)} · ${formatCOP(last.amount)}</small>`:"—"}</td><td><div class="table-actions">${actions.join("")}</div></td></tr>`
-      }).join(""):'<tr><td colspan="8" class="empty">No hay órdenes que coincidan con el filtro.</td></tr>'
+      }).join(""):`<tr><td colspan="8" class="empty">${filter==="due"?"Ninguna orden debe plata 🎉":"No hay órdenes que coincidan con el filtro."}</td></tr>`;
+      state.ordersDue=finances.filter(x=>x.balance>.01).map(x=>x.balance);caRenderDue()
     }
     async function ensurePaymentOrder(orderId){
       const {data:fresh,error:oe}=await db.from("work_orders").select("*").eq("id",orderId).single();if(oe)throw oe;let order=fresh;state.workOrders=mergeById(state.workOrders,[fresh]);

@@ -1224,6 +1224,69 @@
     #productionBody.wo-focusing .wo-card:not(.wo-dim){box-shadow:0 0 0 2px #EC008C,0 4px 12px rgba(236,0,140,.18)}
     @media(max-width:900px){.wo-pulse{gap:8px;padding:6px 8px}.wp-fer{width:34px;height:34px}.wp-hi{min-width:0;flex:1}.wp-chips{order:3;flex-basis:100%;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}.wp-chip{flex:0 0 auto}.wp-week{order:2;min-width:110px}}
     @media(prefers-reduced-motion:reduce){.wp-fer{animation:none}.wp-chip{transition:none}}
+    /* V10.26 Cartera y Finanzas: estética suave (letra pequeña, colores pastel, plata discreta, nombres primero) */
+    #view-payments,#view-finance{--cf-ink:#2b2f3a;--cf-soft:#8a90a0;--cf-line:#eceef3;--cf-rose:#b4517f;--cf-rose-bg:#fcf0f6;--cf-mint:#2f8a66;--cf-mint-bg:#eef8f3;--cf-sky:#2f7fa6;--cf-sky-bg:#eef6fb;--cf-sun:#9a7420;--cf-sun-bg:#fdf7e8;--cf-lila-bg:#f4f1fb}
+    #view-payments .view-head h2,#view-finance .view-head h2{font-size:20px;font-weight:800;letter-spacing:-.01em}
+    #view-payments .view-head p,#view-finance .view-head p{font-size:12px}
+    /* pestañas tipo píldora */
+    #view-payments .ptabs{background:#f3f4f8;border-radius:999px;padding:4px;gap:4px;max-width:640px}
+    #view-payments .ptab{border-radius:999px;padding:8px 12px;font-size:13px;font-weight:750;color:var(--cf-soft);flex-direction:row;justify-content:center;gap:6px}
+    #view-payments .ptab small{display:none}
+    #view-payments .ptab.on{color:var(--cf-ink);box-shadow:0 1px 6px rgba(30,35,50,.08)}
+    #view-finance .fin-tabs{background:#f3f4f8;border:0;border-radius:999px;padding:4px}
+    #view-finance .fin-tabs button{font-size:12.5px;font-weight:700;border-radius:999px;color:var(--cf-soft)}
+    #view-finance .fin-tabs button.on{background:#fff!important;color:var(--cf-ink)!important;box-shadow:0 1px 6px rgba(30,35,50,.08)}
+    /* tarjetas resumen */
+    #view-payments .today-grid{gap:10px}
+    #view-payments .today-tile{border:1px solid var(--cf-line);border-top:1px solid var(--cf-line);border-radius:14px;padding:12px 14px;gap:3px;box-shadow:none}
+    #view-payments .today-tile:hover{transform:none;box-shadow:0 4px 14px rgba(30,35,50,.06)}
+    #view-payments .today-tile .tt-label{font-size:11px;font-weight:700;color:var(--cf-soft);text-transform:uppercase;letter-spacing:.04em}
+    #view-payments .today-tile strong{font-size:19px;font-weight:750;color:var(--cf-ink)}
+    #view-payments .today-tile small{font-size:11px}
+    #view-payments .today-tile.due{background:var(--cf-rose-bg);border-color:#f5dce9}#view-payments .today-tile.due strong{color:var(--cf-rose)}
+    #view-payments .today-tile.in{background:var(--cf-mint-bg);border-color:#d8efe4}
+    #view-payments .today-tile.deliver{background:var(--cf-sun-bg);border-color:#f4e8c8}
+    #view-payments .payment-summary .stat{border-radius:14px;box-shadow:none;border:1px solid var(--cf-line);padding:12px 14px}
+    #view-payments .payment-summary .stat-label{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--cf-soft);font-weight:700}
+    #view-payments .payment-summary .stat-value{font-size:19px;font-weight:750;color:var(--cf-ink)}
+    /* buscador y botones */
+    #view-payments .toolbar .search{border-radius:999px;font-size:13px;border-color:var(--cf-line)}
+    /* cuentas de clientes: el nombre manda, la plata discreta */
+    #view-payments .ca-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+    #view-payments .ca-card{border:1px solid var(--cf-line);border-left:1px solid var(--cf-line);border-radius:14px;padding:12px 14px;gap:4px;box-shadow:none;position:relative}
+    #view-payments .ca-card::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:#efb3cf}
+    #view-payments .ca-card.zero::before{background:#9fd8bd}#view-payments .ca-card.closed::before{background:#d9dce4}
+    #view-payments .ca-card:hover{transform:none;box-shadow:0 4px 14px rgba(30,35,50,.07);border-color:#e2e4ec}
+    #view-payments .ca-card .ca-name{font-size:13.5px;font-weight:750;color:var(--cf-ink)}
+    #view-payments .ca-label{font-size:10px;font-weight:700;padding:2px 8px;background:#f3f4f8;color:var(--cf-soft)}
+    #view-payments .ca-card .ca-due{font-size:13px;font-weight:650;color:var(--cf-rose)}
+    #view-payments .ca-card.zero .ca-due{font-size:12.5px;color:var(--cf-mint)}#view-payments .ca-card.closed .ca-due{font-size:12px;color:var(--cf-soft)}
+    #view-payments .ca-flag{font-size:10px;font-weight:700;padding:2px 8px;background:var(--cf-sun-bg);color:var(--cf-sun)}
+    /* tabla de órdenes */
+    #view-payments .table-wrap{border-radius:14px;border:1px solid var(--cf-line);box-shadow:none}
+    #view-payments .table{font-size:12.5px}
+    #view-payments .table th{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--cf-soft);font-weight:700;background:#fafbfc}
+    #view-payments .table td.money,#view-payments .table td.money strong{font-weight:600;color:#4a5060}
+    /* finanzas: cuentas de plata */
+    #view-finance .fin-accounts-grid{gap:10px}
+    #view-finance .fin-acc{border:1px solid var(--cf-line);border-radius:14px;padding:12px 14px 12px 18px;gap:4px;box-shadow:none}
+    #view-finance .fin-acc:before{width:3px;top:14px;bottom:14px;inset:14px auto 14px 0;border-radius:0 3px 3px 0;opacity:.55}
+    #view-finance .fin-acc-total:before{background:linear-gradient(#a9d8ec,#e9b6d0)}
+    #view-finance .fin-acc-name{font-size:10.5px;font-weight:700;color:var(--cf-soft)}
+    #view-finance .fin-acc strong{font-size:20px;font-weight:750;color:var(--cf-ink)}
+    #view-finance .fin-acc-note{font-size:11px}
+    #view-finance .fin-acc-total{background:linear-gradient(135deg,#f4f1fb,#eef6fb);border-color:#e6e3f3;color:var(--cf-ink)}
+    #view-finance .fin-acc-total *{color:var(--cf-ink)!important}#view-finance .fin-acc-total .fin-acc-name,#view-finance .fin-acc-total small{color:var(--cf-soft)!important}
+    #view-finance .fin-cuadra{font-size:11px;padding:4px 10px;border-color:var(--cf-line);color:var(--cf-soft)}
+    #view-finance .fin-actions{gap:8px}
+    #view-finance .fin-act{font-size:13.5px;font-weight:750;min-height:46px;padding:10px 14px;border-radius:12px}
+    #view-finance .fin-act.close{background:var(--cf-lila-bg)!important;color:#5b4b8a!important}
+    #view-finance .fin-card{border:1px solid var(--cf-line);border-radius:14px;padding:14px;box-shadow:none}
+    #view-finance .fin-card h3,#view-finance .fin-card-head h3{font-size:13.5px;font-weight:750}
+    #view-finance .fin-due{background:#fff;border-color:var(--cf-line);padding:9px 11px}
+    #view-finance .fin-mov-amt{font-size:12.5px;font-weight:650}
+    #view-finance .fin-act.close{background:#efeafa!important}#view-finance .fin-month strong{font-size:16px;font-weight:750}#view-finance .fin-dark-btn{background:#3b4050;font-size:12px}#view-finance .fin-paid-btn{font-size:12px}#view-finance .fin-due{font-size:12.5px}
+    #view-payments .today-grid{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}#view-payments .today-tile .tt-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>

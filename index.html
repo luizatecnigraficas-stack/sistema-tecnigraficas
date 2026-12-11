@@ -4496,8 +4496,10 @@
             ${cl.length?`<div class="cb-prog"><span>${pct}%</span><div class="cb-bar${pct===100?" full":""}"><i style="width:${pct}%"></i></div></div>`:""}
             <div class="cb-items">${cl.map((x,i)=>`<label class="cb-item${x.d?" done":""}"><input type="checkbox" ${x.d?"checked":""} ${can?"":"disabled"} onchange="window.woCLToggle(${i})"><span>${escapeHTML(x.t)}</span>${can?`<button type="button" class="x" title="Quitar" onclick="event.preventDefault();window.woCLDel(${i})">✕</button>`:""}</label>`).join("")}</div>
             ${can?`<div class="cb-add"><input id="cbAddItem" placeholder="＋ Añadir un elemento (escribe y Enter)"></div>`:""}</div>
+          <div class="cb-sec"><h5>🕘 Actividad <small>quién la creó y quién la movió</small></h5><div id="cbAct" class="wact-list" style="max-height:none">${(woCardActCache[key]?"":'<div class="empty">Cargando…</div>')}</div></div>
         </div>
         ${foot.length?`<div class="cb-foot">${foot.join("")}</div>`:""}`;
+      try{woCardActivity(key)}catch(e){}
       const title=$("cbTitle");if(title){title.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();title.blur()}});title.addEventListener("blur",()=>{const v=title.value.trim();if(v&&v!==r.title)woCBSave({title:v});else title.value=r.title})}
       const qt=$("cbQty");if(qt)qt.addEventListener("change",()=>{const v=qt.value===""?null:Number(qt.value);woCBSave({quantity:v>0?v:null})});
       const dt=$("cbDate");if(dt)dt.addEventListener("change",()=>woCBSave(isT?{due_date:dt.value||null}:{promised_date:dt.value||null},true));
@@ -4505,7 +4507,7 @@
       const ai=$("cbAddItem");if(ai)ai.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const v=ai.value.trim();if(v){woCLSet([...woCl(r),{t:v,d:false}],"cbAddItem")}}});
     }
     async function woCBSave(p,rerender){
-      const f=woCBRow();if(!f||!hasPermission("work_orders.update"))return;try{delete $("woCardModal").dataset.dirty}catch(e){}
+      const f=woCBRow();if(woCB)delete woCardActCache[woCB.key];if(!f||!hasPermission("work_orders.update"))return;try{delete $("woCardModal").dataset.dirty}catch(e){}
       Object.assign(f.r,p);renderProduction();if(rerender)woRenderCard();
       const {error}=await woUpdate(f.r,f.isT?p:Object.assign({updated_by:state.session.user.id},p));if(error){alert(error.message);loadProduction()}
     }
@@ -4518,9 +4520,9 @@
     async function woSetDate(key,v){const f=woFind(key);if(!f||!f.r||!hasPermission("work_orders.update"))return;const p=f.isT?{due_date:v||null}:{promised_date:v||null};Object.assign(f.r,p);renderProduction();if(woCB&&woCB.key===key&&$("woCardModal")&&!$("woCardModal").classList.contains("hidden"))woRenderCard();const {error}=await woUpdate(f.r,f.isT?p:Object.assign({updated_by:state.session.user.id},p));if(error){alert(error.message);loadProduction()}else showToast(v?"Fecha puesta 🕒":"Fecha quitada")}
     function woCBDatePick(){const el=$("cbDate");if(!el)return;el.scrollIntoView({block:"center",behavior:"smooth"});el.focus();try{el.showPicker()}catch(e){}}
     function woCBFocus(id){const el=$(id);if(el){el.scrollIntoView({block:"center",behavior:"smooth"});el.focus()}}
-    async function woCBMove(k){if(!woCB)return;await woDrop(woCB.key,k,null);setTimeout(woRenderCard,80)}
-    async function woCBBoard(id){if(!woCB)return;await woSetBoard(woCB.key,id);woRenderCard()}
-    async function woCBNext(){const f=woCBRow();if(!f||f.isT||!WO_NEXT[f.r.status])return;await changeWorkOrderStatus(f.r.id,WO_NEXT[f.r.status]);woRenderCard()}
+    async function woCBMove(k){if(!woCB)return;delete woCardActCache[woCB.key];await woDrop(woCB.key,k,null);setTimeout(woRenderCard,80)}
+    async function woCBBoard(id){if(!woCB)return;delete woCardActCache[woCB.key];await woSetBoard(woCB.key,id);woRenderCard()}
+    async function woCBNext(){if(woCB)delete woCardActCache[woCB.key];const f=woCBRow();if(!f||f.isT||!WO_NEXT[f.r.status])return;await changeWorkOrderStatus(f.r.id,WO_NEXT[f.r.status]);woRenderCard()}
     Object.assign(window,{woColorPicker,woColorClose,woColorPick,woColorSaveOwn,woOpenCard,woCloseCard,woRenderCard,woComplete,woCompose,woCollapse,woSetColor,woCLToggle,woCLDel,woCLFromItems,woCBFocus,woCBMove,woCBBoard,woCBNext,woSetDate,woCBDatePick});
     // V9.57: historial de movimientos del tablero
     let woAct=[];
@@ -4532,14 +4534,33 @@
       const n=woAct.filter(a=>a.created_at>seen&&a.user_id!==me).length,b=$("woActBadge");b.textContent=n>99?"99+":n;b.classList.toggle("hidden",!n);
       if(!$("woActModal").classList.contains("hidden"))woRenderActivity()
     }
-    function woColName(v,kind){if(!v)return "";if(kind==="task"&&v==="done")return "Entregado";if(kind==="task"){const c=WO_COLS.find(c=>c.k===v);return c?c.t.replace(/^\S+\s/,""):v}return workOrderStatusLabel(v)||v}
+    function woColName(v,kind){if(!v)return "";if(String(v).startsWith("x:")){const c=woCxById(String(v).slice(2));return c?c.name:"una lista borrada"}if(kind==="task"&&v==="done")return "Entregado";if(kind==="task"){const c=WO_COLS.find(c=>c.k===v);return c?c.t.replace(/^\S+\s/,""):v}return workOrderStatusLabel(v)||v}
     function woAgo(iso){const d=(Date.now()-new Date(iso))/1000;if(d<60)return "hace un momento";if(d<3600)return `hace ${Math.round(d/60)} min`;if(d<86400)return `hace ${Math.round(d/3600)} h`;const x=new Date(iso);return x.toLocaleDateString("es-CO",{day:"numeric",month:"short"})+" "+x.toLocaleTimeString("es-CO",{hour:"numeric",minute:"2-digit"})}
+    function woActTxt(a,inCard){
+      const t=inCard?"la tarjeta":`<b>«${escapeHTML(a.item_title||"tarjeta")}»</b>`,f=escapeHTML(woColName(a.from_val,a.item_kind)),to=escapeHTML(woColName(a.to_val,a.item_kind));
+      const bn=id=>{const b=id&&woBoardById(id);return b?"📁 "+escapeHTML(b.name):"🏠 General"};
+      return {create:`creó ${t} en <i>${to}</i>`,move:inCard?`la movió de <i>${f}</i> a <i>${to}</i>`:`movió ${t} de <i>${f}</i> a <i>${to}</i>`,complete:`marcó ${t} como lista ✓`,uncomplete:`le quitó el ✓ a ${t}`,archive:`archivó ${t}`,unarchive:`sacó del archivo ${t}`,delete:`eliminó ${t}`,board:`pasó ${t} a ${bn(a.to_val)}`,rename:inCard?`le cambió el nombre (antes: «${escapeHTML(a.from_val||"")}»)`:`cambió el nombre de «${escapeHTML(a.from_val||"")}» a ${t}`}[a.action]||`${escapeHTML(a.action)} ${t}`
+    }
+    // V10.26: historial de cada tarjeta adentro de la tarjeta (quién la creó y quién la movió)
+    const woCardActCache={};
+    async function woCardActivity(key){
+      const box=$("cbAct");if(!box)return;const f=woFind(key);if(!f.r)return;const r=f.r;
+      const c=woCardActCache[key];let rows=c&&Date.now()-c.t<15000?c.rows:null;
+      if(!rows){const q=await db.from("production_activity").select("*").eq("item_id",f.id).order("created_at",{ascending:false}).limit(60);if(q.error){box.innerHTML='<div class="empty">No pude cargar el historial.</div>';return}rows=q.data||[];woCardActCache[key]={t:Date.now(),rows}}
+      if(!$("cbAct")||!woCB||woCB.key!==key)return;
+      const hasCreate=rows.some(a=>a.action==="create"),cp=r.created_by&&woPerson(r.created_by);
+      const line=(name,html,when)=>`<div class="wact"><span class="wact-av">${escapeHTML(woInitials(name||"?"))}</span><div><p><b>${escapeHTML(String(name||"Alguien").split(/\s+/)[0])}</b> ${html}</p><small>${when}</small></div></div>`;
+      const fmt=iso=>{const x=new Date(iso);return x.toLocaleDateString("es-CO",{weekday:"short",day:"numeric",month:"short"})+" · "+x.toLocaleTimeString("es-CO",{hour:"numeric",minute:"2-digit"})+" ("+woAgo(iso)+")"};
+      let html=rows.map(a=>line(a.user_name,woActTxt(a,true),fmt(a.created_at))).join("");
+      if(!hasCreate&&r.created_at)html+=line(cp?(cp.full_name||cp.email):(f.isT?"Alguien":"El sistema"),f.isT?"creó la tarjeta":(r.quote_number?`aprobó la cotización ${escapeHTML(r.quote_number)} y se creó el pedido`:"creó el pedido"),fmt(r.created_at));
+      box.innerHTML=html||'<div class="empty">Sin movimientos todavía.</div>';
+      if(r.created_at&&r.created_at<"2026-12-09")box.insertAdjacentHTML("beforeend",'<small class="cb-hint" style="display:block;padding:4px 10px">Los movimientos se anotan desde el 9 de diciembre; lo de antes no quedó guardado.</small>');
+    }
+    window.woCardActivity=woCardActivity;
     function woRenderActivity(){
       const seen=woActSeen();
       $("woActList").innerHTML=woAct.length?woAct.map(a=>{
-        const who=escapeHTML(String(a.user_name||"Alguien").split(/\s+/)[0]),t=`<b>«${escapeHTML(a.item_title||"tarjeta")}»</b>`,f=escapeHTML(woColName(a.from_val,a.item_kind)),to=escapeHTML(woColName(a.to_val,a.item_kind));
-        const bn=id=>{const b=id&&woBoardById(id);return b?"📁 "+escapeHTML(b.name):"🏠 General"};
-        const txt={create:`creó ${t} en <i>${to}</i>`,move:`movió ${t} de <i>${f}</i> a <i>${to}</i>`,complete:`marcó ${t} como lista ✓`,uncomplete:`le quitó el ✓ a ${t}`,archive:`archivó ${t}`,unarchive:`sacó del archivo ${t}`,delete:`eliminó ${t}`,board:`pasó ${t} a ${bn(a.to_val)}`,rename:`cambió el nombre de «${escapeHTML(a.from_val||"")}» a ${t}`}[a.action]||`${escapeHTML(a.action)} ${t}`;
+        const who=escapeHTML(String(a.user_name||"Alguien").split(/\s+/)[0]),txt=woActTxt(a);
         const key=a.item_kind==="task"?"t:"+a.item_id:a.item_id,exists=a.action!=="delete"&&woFind(key).r;
         const bd=a.board_id&&woBoardById(a.board_id);
         return `<div class="wact${a.created_at>seen&&a.user_id!==state.session?.user?.id?" new":""}${exists?" link":""}" ${exists?`onclick="window.woActOpen('${key}')"`:""}><span class="wact-av">${escapeHTML(woInitials(a.user_name||"?"))}</span><div><p><b>${who}</b> ${txt}</p><small>${woAgo(a.created_at)}${bd?" · 📁 "+escapeHTML(bd.name):""}</small></div></div>`}).join(""):'<div class="empty">Todavía no hay movimientos. Desde ahora aquí queda todo lo que se haga en el tablero.</div>'
@@ -4629,7 +4650,7 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
     // V9.67: Producción en vivo (Realtime): lo que mueve una persona se ve en las demás pantallas sin refrescar
     let woRT=null,woRTTimer=null;
     function woRTRefresh(){
-      clearTimeout(woRTTimer);
+      clearTimeout(woRTTimer);for(const k in woCardActCache)delete woCardActCache[k];
       woRTTimer=setTimeout(async function run(){
         try{
           if(!state.session||!$("view-production")?.classList.contains("active"))return;

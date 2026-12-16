@@ -1340,6 +1340,7 @@
       </header>
 
       <div class="editor-body">
+        <div class="tq-pay hidden" id="quotePayPanel" style="margin:0 0 14px;padding:12px 14px;border:1.5px solid #cfe9f3;border-radius:12px;background:#f3fbfe;font-size:13px;line-height:1.45"></div>
 
 
         <div class="tq-emite"><span>Emite:</span><select id="issuerMode"><option value="tecni">Tecnigráficas</option><option value="personal">Luiza Fernanda Narváez Timaná</option></select><small id="tqEmiteHint">Cambia solo si la cotización va a tu nombre</small></div>
@@ -2726,8 +2727,15 @@
           await persistQuoteReferenceImages(quote.id);
 
           // V9.71: si la cotización ya tiene orden de producción, la orden se actualiza sola con lo que acabas de guardar.
-          let orderSynced=null;
+          let orderSynced=null,orderWarn="";
           try{const {data:syncData}=await cloud.rpc("sync_work_order_from_quote",{p_quote_id:quote.id});orderSynced=syncData||null}catch(syncError){console.warn("No se pudo actualizar la orden",syncError)}
+          // V10.28: aprobada sin orden → se crea la orden; con orden que no se actualizó → avisar
+          if($("quoteStatus").value==="approved"&&!orderSynced){
+            try{const {data:wo}=await cloud.from("work_orders").select("id,order_number,status,source_quote_total").eq("quote_id",quote.id).maybeSingle();
+              if(!wo){const {data:newId,error:woErr}=await cloud.rpc("create_work_order_from_quote",{p_quote_id:quote.id,p_promised_date:null,p_assigned_to:null,p_priority:"normal",p_notes:null});if(woErr)orderWarn="La cotización está aprobada pero no se pudo crear su pedido: "+woErr.message;else orderSynced="nuevo"}
+              else if(wo.status!=="cancelled"){const {data:qt}=await cloud.from("quotes").select("total").eq("id",quote.id).single();if(qt&&Math.abs(Number(qt.total)-Number(wo.source_quote_total))>=1)orderWarn=`⚠️ El pedido ${wo.order_number} NO se actualizó (sigue en ${formatCOP(wo.source_quote_total)}). Pídele a Lu, Mara o Mavy que guarden esta cotización.`}
+            }catch(e){console.warn(e)}
+          }
 
           const { data: refreshed } = await cloud.from("quotes").select("quote_number,total").eq("id", quote.id).single();
           $("quoteNumber").value = refreshed?.quote_number || quote.quote_number;
@@ -2735,7 +2743,9 @@
           storageRemove(STORAGE_KEY);
           saveWorkingContext();
           setCloudStatus("Guardada ✓");
-          showToast(orderSynced?`Cotización ${$("quoteNumber").value} guardada · orden ${orderSynced} actualizada`:`Cotización ${$("quoteNumber").value} guardada`);
+          showToast(orderSynced==="nuevo"?`Cotización ${$("quoteNumber").value} guardada · se creó su pedido en Producción`:orderSynced?`Cotización ${$("quoteNumber").value} guardada · orden ${orderSynced} actualizada`:`Cotización ${$("quoteNumber").value} guardada`);
+          if(orderWarn)alert(orderWarn);
+          renderQuotePayPanel(quote.id);
 
           if ($("includeReferences").checked && state.referenceImages.length) {
             showToast("Imágenes guardadas permanentemente con la cotización");
@@ -2755,6 +2765,18 @@
         }
       }
 
+      // V10.28: los pagos viven en la orden, pero se ven aquí desde la cotización
+      async function renderQuotePayPanel(quoteId){
+        const box=$("quotePayPanel");if(!box)return;box.classList.add("hidden");if(!quoteId)return;
+        try{const {data:wo}=await cloud.from("work_orders").select("id,order_number,status,source_quote_total").eq("quote_id",quoteId).maybeSingle();if(!wo||wo.status==="cancelled")return;
+          const {data:ps,error}=await cloud.from("work_order_payments").select("amount,payment_date,receipt_number,status,method").eq("work_order_id",wo.id).eq("status","active").order("payment_date");if(error)return;
+          const total=Number(wo.source_quote_total)||0,paid=(ps||[]).reduce((a,p)=>a+Number(p.amount||0),0),bal=total-paid;
+          const state_=bal>.99?`<b style="color:#c2185b">Debe ${formatCOP(bal)}</b>`:bal<-.99?`<b style="color:#0a7d4f">Pagó de más: ${formatCOP(-bal)} a favor</b>`:`<b style="color:#0a7d4f">Pagado ✓</b>`;
+          const list=(ps||[]).map(p=>`<div>• ${p.payment_date?p.payment_date.split("-").reverse().join("/"):""} · ${formatCOP(p.amount)}${p.receipt_number?" · "+p.receipt_number:""}</div>`).join("")||'<div style="color:#6b7180">Sin pagos todavía.</div>';
+          box.innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>💵 Pagos · pedido ${wo.order_number}</strong>${state_}</div><div style="color:#6b7180">Valor ${formatCOP(total)} · Abonado ${formatCOP(paid)}</div>${list}<a href="index.html?pagar=${wo.id}" style="display:inline-block;margin-top:6px;font-weight:600">Registrar pago o ver recibos →</a>`;
+          box.classList.remove("hidden");
+        }catch(e){console.warn("Pagos de la cotización",e)}
+      }
       async function loadQuoteFromCloud(id) {
         if (!id) return false;
         setCloudStatus("Cargando cotización…");
@@ -2831,6 +2853,7 @@
         renderReferenceEditors();
         updatePreview();
           setCloudStatus(state.viewMode === "view" ? "Vista cargada ✓" : "Cotización abierta");
+          renderQuotePayPanel(quote.id);
           if (state.viewMode !== "view") saveWorkingContext();
           return true;
         } catch (loadError) {
@@ -3142,7 +3165,7 @@
         $("notes").value = "";
         $("applyTax").checked = false;
         $("hideFinalTotal").checked = false;
-        $("quoteStatus").value = "draft";
+        $("quoteStatus").value = "draft";$("quotePayPanel")?.classList.add("hidden");
         $("includeReferences").checked = false;
         $("referenceTitle").value = "Imágenes de referencia";
         $("referenceIntro").value = "A continuación presentamos imágenes de referencia relacionadas con el producto o servicio cotizado.";
@@ -3581,7 +3604,7 @@
         $("quoteNumber").value = "Se asignará al guardar";
         $("issueDate").value = localISODate();
         $("expiryDate").value = addDays($("issueDate").value, 15);
-        $("quoteStatus").value = "draft";
+        $("quoteStatus").value = "draft";$("quotePayPanel")?.classList.add("hidden");
         state.items = normalizeItems([]);
         state.referenceImages = [];
         renderItemEditors();

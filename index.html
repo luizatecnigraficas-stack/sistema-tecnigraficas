@@ -1252,7 +1252,7 @@
         <button data-group="Ventas" data-view="quotes"><span class="icon">▤</span>Cotizaciones</button>
         <button data-group="Ventas" data-view="listas"><span class="icon">📚</span>Listas de precios</button>
         <button data-group="Ventas" data-view="remissions"><span class="icon">▧</span>Remisiones</button>
-        <button data-group="Ventas" data-view="cdc" id="cuentasCobroNav"><span class="icon">▧</span>Cuentas de cobro</button>
+        <button data-group="Ventas" data-view="cdc" id="cuentasCobroNav"><span class="icon">▧</span>Cuentas de cobro viejas</button>
         <div class="nav-label" role="button" tabindex="0" data-group="Taller"><span>Taller</span><i>▾</i></div>
         <button data-group="Taller" data-view="production"><span class="icon">⚙</span>Producción</button>
         <button data-group="Taller" data-view="inventory"><span class="icon">◫</span>Inventario</button>
@@ -1482,6 +1482,10 @@
                 <div class="fin-legend" id="finMonthLegend"></div>
               </section>
             </div>
+            <section class="fin-card hidden" id="finUnlinkedCard" aria-labelledby="finUnlinkedTitle">
+              <div class="fin-card-head"><h3 id="finUnlinkedTitle">🔎 Plata que puede ser de un pedido</h3><span class="fin-muted">Ingresos anotados sueltos que se parecen a un pedido que todavía debe</span></div>
+              <div id="finUnlinked"></div>
+            </section>
             <section class="fin-card" aria-labelledby="finPeopleTitle">
               <div class="fin-card-head"><h3 id="finPeopleTitle">¿A quién le ha salido plata este mes?</h3><span class="fin-muted">Se suma solo, según el nombre que anotan</span></div>
               <div id="finPeople"></div>
@@ -1944,6 +1948,7 @@
           <label>Valor *<input type="text" id="caPayAmount" inputmode="numeric" autocomplete="off" placeholder="0" /></label>
           <label class="full">Tipo<select id="caPayKind"><option value="payment">💵 Pago (entra plata)</option><option value="retention">📄 Retención en la fuente</option><option value="discount">🎁 Descuento</option></select></label>
           <div class="full" id="caPayAccWrap"><span class="ca-mini-label">¿A qué cuenta entró?</span><div class="qs-chips" id="caPayAccounts"></div></div>
+          <div class="full hidden" id="caPayOrderWrap"><span class="ca-mini-label">¿De qué pedido es este pago?</span><select id="caPayOrder" class="search" style="width:100%"></select><small class="subtle" id="caPayOrderHint" style="display:block;margin-top:4px">Queda en la orden, saca su recibo de caja y entra a Finanzas.</small></div>
           <label class="full">Referencia<input id="caPayRef" placeholder="Opcional: # transferencia, quién pagó…" /></label>
           <label class="full">Comprobante<input type="file" id="caPaySupport" accept="image/*,application/pdf" /></label>
           <button class="btn success full" type="submit">Registrar abono</button>
@@ -2489,7 +2494,10 @@
       document.querySelectorAll('[data-action="new-product"]').forEach(x=>x.classList.toggle("hidden",!hasPermission("products.manage")));
     }
 
-    async function enterApp(session){state.session=session;loading(true,"Preparando el sistema…");try{await loadProfile();await loadMyPermissions();applyPermissionUI();$("loginScreen").classList.add("hidden");$("appShell").classList.remove("hidden");$("dfFab")?.classList.remove("hidden");const requested=location.hash.replace(/^#/,"");navigate(titles[requested]&&(requested==="finance"?canViewFinance():(!viewPermissions[requested]||hasPermission(viewPermissions[requested])))?requested:firstAvailableView());const loaders=[loadBusinessSettings()];if(hasPermission("dashboard.view"))loaders.push(loadDashboard());if(hasPermission("products.view"))loaders.push(loadCategories());await Promise.all(loaders);loadLogoDataURL().catch(()=>null)}catch(err){console.error(err);$("loginError").textContent=err.message||"No fue posible cargar el perfil";$("loginError").classList.remove("hidden");showToast("No fue posible cargar el perfil")}finally{loading(false)}}
+    async function enterApp(session){state.session=session;loading(true,"Preparando el sistema…");try{await loadProfile();await loadMyPermissions();applyPermissionUI();$("loginScreen").classList.add("hidden");$("appShell").classList.remove("hidden");$("dfFab")?.classList.remove("hidden");const requested=location.hash.replace(/^#/,"");navigate(titles[requested]&&(requested==="finance"?canViewFinance():(!viewPermissions[requested]||hasPermission(viewPermissions[requested])))?requested:firstAvailableView());const loaders=[loadBusinessSettings()];if(hasPermission("dashboard.view"))loaders.push(loadDashboard());if(hasPermission("products.view"))loaders.push(loadCategories());await Promise.all(loaders);loadLogoDataURL().catch(()=>null);
+      // V10.28: desde la cotización → index.html?pagar=<orden> abre el pago (o el historial si ya está pagada)
+      {const pid=new URLSearchParams(location.search).get("pagar");if(pid&&/^[0-9a-f-]{36}$/i.test(pid)){history.replaceState({},"",location.pathname+location.hash);setTimeout(async()=>{try{const o=await ensurePaymentOrder(pid);if(hasPermission("payments.create")&&orderFinancial(o).balance>.01)openPaymentModal(pid);else openPaymentHistory(pid)}catch(e){showToast("No pude abrir el pedido: "+e.message)}},300)}}
+      }catch(err){console.error(err);$("loginError").textContent=err.message||"No fue posible cargar el perfil";$("loginError").classList.remove("hidden");showToast("No fue posible cargar el perfil")}finally{loading(false)}}
     function leaveApp(){navigate.last={};$("dfFab")?.classList.add("hidden");$("dfPanel")?.classList.add("hidden");df.msgs=[];state.session=null;state.profile=null;state.permissions=new Map();$("appShell").classList.add("hidden");$("loginScreen").classList.remove("hidden")}
 
     function localISO(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
@@ -3428,6 +3436,7 @@
       try{
         await caLoadClients();const [acc,items,pays]=await Promise.all([db.from("client_accounts").select("*").eq("id",id).single(),db.from("client_account_items").select("*").eq("account_id",id),db.from("client_account_payments").select("*,finance_accounts(name)").eq("account_id",id).order("payment_date").order("created_at")]);
         if(acc.error)throw acc.error;ca.current=acc.data;ca.items=(items.data||[]).sort((a,b)=>String(a.item_date||"9999").localeCompare(String(b.item_date||"9999"))||numberValue(a.sort_order)-numberValue(b.sort_order)||String(a.created_at).localeCompare(String(b.created_at)));ca.pays=pays.data||[];
+        await caLoadOrders();await caLoadMoves();
         if(caCanWrite()&&!ca.accounts){const r=await db.rpc("finance_payment_accounts");ca.accounts=r.error?[]:(r.data||[])}
         await caLoadHistory();await caLoadGeneral();
       }catch(err){loading(false);return alert(err.message)}
@@ -3451,7 +3460,7 @@
       caRenderFundSummary(t);$("caTax").checked=numberValue(a.tax_rate)>0;$("caCloseAccount").textContent=closed?"↩ Reabrir cuenta":t.balance>.01?"📂 Pasar a cuenta nueva":"✅ Cerrar (pagada)";$("caCloseAccount").title=closed?"Volver a abrir esta cuenta para seguir anotando":t.balance>.01?"Cierra esta cuenta para facturarla aparte (lo que debe sigue en Cartera) y abre otra para lo nuevo":"La cuenta está al día: se cierra como pagada";
       $("caDeleteAccount").classList.toggle("hidden",!w||ca.items.length>0||ca.pays.length>0);
       $("caItemForm").classList.toggle("hidden",!w||closed);$("caPayForm").classList.toggle("hidden",!w||(closed&&t.balance<=.01));
-      $("caItems").innerHTML=ca.items.length?`<div class="ca-row head"><span>Fecha</span><span class="num">Cant.</span><span>Detalle</span><span class="num">V. unit.</span><span class="num">Total</span></div>`+ca.items.map(i=>`<div class="ca-row${i.courtesy_price!=null?" gift":""}"><span class="c-date">${i.item_date?caDate(i.item_date):"—"}</span><span class="c-qty num">${formatInventoryQuantity(i.quantity)}</span><span class="c-desc"><strong>${escapeHTML(i.description)}</strong>${i.courtesy_price!=null?'<span class="ca-gift">🎁 Cortesía</span>':""}${i.delivery_place?`<span class="place">📍 ${escapeHTML(i.delivery_place)}</span>`:""}<span class="place mob-only">${formatInventoryQuantity(i.quantity)} × ${formatCOP(i.courtesy_price!=null?i.courtesy_price:i.unit_price)}${i.courtesy_price!=null?" (cortesía)":""}</span><span class="acts"><button type="button" class="ca-tog ${i.delivered?"on":"off"}" data-ca-tog="delivered" data-id="${i.id}" ${w?"":"disabled"}>${i.delivered?"✓ Entregado":"Sin entregar"}</button><button type="button" class="ca-tog inv ${i.invoiced?"on":"off"}" data-ca-tog="invoiced" data-id="${i.id}" ${w?"":"disabled"}>${i.invoiced?"✓ Facturado":"Sin facturar"}</button>${w&&!closed?`<button type="button" class="ca-ic" data-ca-edit="${i.id}" title="Editar">✎</button><button type="button" class="ca-ic" data-ca-del="${i.id}" title="Borrar">🗑</button>`:""}</span></span><span class="c-unit num">${i.courtesy_price!=null?`<span class="ca-struck">${formatCOP(i.courtesy_price)}</span>`:formatCOP(i.unit_price)}</span><span class="c-tot num tot">${i.courtesy_price!=null?`<span class="ca-struck">${formatCOP(caGiftValue(i))}</span><br>$ 0`:formatCOP(numberValue(i.quantity)*numberValue(i.unit_price))}</span></div>`).join(""):'<div class="empty">Todavía no hay nada anotado. Agrega lo primero que le entregaste arriba ☝️</div>';
+      $("caItems").innerHTML=ca.items.length?`<div class="ca-row head"><span>Fecha</span><span class="num">Cant.</span><span>Detalle</span><span class="num">V. unit.</span><span class="num">Total</span></div>`+ca.items.map(i=>`<div class="ca-row${i.courtesy_price!=null?" gift":""}"><span class="c-date">${i.item_date?caDate(i.item_date):"—"}</span><span class="c-qty num">${formatInventoryQuantity(i.quantity)}</span><span class="c-desc"><strong>${escapeHTML(i.description)}</strong>${i.courtesy_price!=null?'<span class="ca-gift">🎁 Cortesía</span>':""}${i.delivery_place?`<span class="place">📍 ${escapeHTML(i.delivery_place)}</span>`:""}<span class="place mob-only">${formatInventoryQuantity(i.quantity)} × ${formatCOP(i.courtesy_price!=null?i.courtesy_price:i.unit_price)}${i.courtesy_price!=null?" (cortesía)":""}</span><span class="acts">${i.work_order_id?`<span class="ca-tog ${i.delivered?"on":"off"}" title="Sale del tablero de Producción: se marca cuando la tarjeta de este producto llega a Entregado">${i.delivered?"✓ Entregado":"Sin entregar"}${i.delivered&&ca.moves?.[i.work_order_item_id]?` · ${escapeHTML(String(ca.moves[i.work_order_item_id].who).split(" ")[0])} ${new Date(ca.moves[i.work_order_item_id].at).toLocaleDateString("es-CO",{day:"numeric",month:"short"})}`:""}</span>`:`<button type="button" class="ca-tog ${i.delivered?"on":"off"}" data-ca-tog="delivered" data-id="${i.id}" ${w?"":"disabled"}>${i.delivered?"✓ Entregado":"Sin entregar"}</button>`}<button type="button" class="ca-tog inv ${i.invoiced?"on":"off"}" data-ca-tog="invoiced" data-id="${i.id}" ${w?"":"disabled"}>${i.invoiced?"✓ Facturado":"Sin facturar"}</button>${i.work_order_id?`<span class="place" title="Este renglón viene del pedido. Para cambiar cantidad o valor, cambia la cotización y se actualiza solo.">📋 ${escapeHTML(i.work_order_number||"Pedido")} · se cambia en la cotización</span>`:w&&!closed?`<button type="button" class="ca-ic" data-ca-edit="${i.id}" title="Editar">✎</button><button type="button" class="ca-ic" data-ca-del="${i.id}" title="Borrar">🗑</button>`:""}</span></span><span class="c-unit num">${i.courtesy_price!=null?`<span class="ca-struck">${formatCOP(i.courtesy_price)}</span>`:formatCOP(i.unit_price)}</span><span class="c-tot num tot">${i.courtesy_price!=null?`<span class="ca-struck">${formatCOP(caGiftValue(i))}</span><br>$ 0`:formatCOP(numberValue(i.quantity)*numberValue(i.unit_price))}</span></div>`).join(""):'<div class="empty">Todavía no hay nada anotado. Agrega lo primero que le entregaste arriba ☝️</div>';
       $("caPays").innerHTML=ca.pays.length?ca.pays.map(p=>`<div class="ca-pay"><div><strong>${formatCOP(p.amount)}</strong> · ${escapeHTML(caKindText[p.kind]||p.kind)}<small>${caDate(p.payment_date)}${p.finance_accounts?.name?" · "+escapeHTML(p.finance_accounts.name):""}${p.reference?" · "+escapeHTML(p.reference):""}</small></div><span style="display:flex;gap:4px">${p.support_path?`<button type="button" class="ca-ic" data-ca-support="${escapeHTML(p.support_path)}" title="Ver comprobante">📎</button>`:""}${w?`<button type="button" class="ca-ic" data-ca-paydel="${p.id}" title="Borrar abono">🗑</button>`:""}</span></div>`).join(""):'<div class="empty">Sin abonos todavía.</div>';
       caPayKindSync();
     }
@@ -3495,15 +3504,51 @@
       const gift=$("caItemCourtesy").checked,payload={item_date:$("caItemDate").value||null,quantity:qty,description:desc,unit_price:gift?0:price,courtesy_price:gift?price:null,delivery_place:$("caItemPlace").value.trim()||null,delivered:$("caItemDelivered").checked,invoiced:$("caItemInvoiced").checked,product_id:prod?.id||null};
       loading(true,"Guardando…");try{const r=id?await db.from("client_account_items").update(payload).eq("id",id):await db.from("client_account_items").insert({...payload,account_id:ca.current.id,sort_order:ca.items.length*10});if(r.error)throw r.error;showToast(id?"✓ Cambio guardado":"✓ Agregado a la cuenta");await caOpen(ca.current.id);loadCartera();setTimeout(()=>$("caItemDesc")?.focus(),50)}catch(err){alert(err.message)}finally{loading(false)}
     }
-    function caEditItem(id){const i=ca.items.find(x=>x.id===id);if(!i)return;$("caItemId").value=i.id;$("caItemDate").value=i.item_date||"";$("caItemQty").value=numberValue(i.quantity);$("caItemDesc").value=i.description;$("caItemPrice").value=numberValue(i.courtesy_price!=null?i.courtesy_price:i.unit_price);$("caItemCourtesy").checked=i.courtesy_price!=null;$("caItemPlace").value=i.delivery_place||"";$("caItemDelivered").checked=i.delivered;$("caItemInvoiced").checked=i.invoiced;$("caItemSave").textContent="Guardar cambio";$("caItemCancel").classList.remove("hidden");$("caPriceHint").classList.add("hidden");$("caItemForm").scrollIntoView({behavior:"smooth",block:"center"});$("caItemDesc").focus()}
-    async function caDeleteItem(id){const i=ca.items.find(x=>x.id===id);if(!i||!confirm(`¿Borrar “${i.description}” de la cuenta?`))return;loading(true,"Borrando…");try{const {error}=await db.from("client_account_items").delete().eq("id",id);if(error)throw error;showToast("Borrado");await caOpen(ca.current.id);loadCartera()}catch(err){alert(err.message)}finally{loading(false)}}
+    function caEditItem(id){const i=ca.items.find(x=>x.id===id);if(!i)return;if(i.work_order_id)return alert("Este renglón viene del pedido "+(i.work_order_number||"")+". Para cambiarlo, cambia la cotización y se actualiza solo aquí.");$("caItemId").value=i.id;$("caItemDate").value=i.item_date||"";$("caItemQty").value=numberValue(i.quantity);$("caItemDesc").value=i.description;$("caItemPrice").value=numberValue(i.courtesy_price!=null?i.courtesy_price:i.unit_price);$("caItemCourtesy").checked=i.courtesy_price!=null;$("caItemPlace").value=i.delivery_place||"";$("caItemDelivered").checked=i.delivered;$("caItemInvoiced").checked=i.invoiced;$("caItemSave").textContent="Guardar cambio";$("caItemCancel").classList.remove("hidden");$("caPriceHint").classList.add("hidden");$("caItemForm").scrollIntoView({behavior:"smooth",block:"center"});$("caItemDesc").focus()}
+    async function caDeleteItem(id){const i=ca.items.find(x=>x.id===id);if(i?.work_order_id)return alert("Este renglón viene del pedido "+(i.work_order_number||"")+". Si ya no va, quítalo de la cotización o cancela la orden.");if(!i||!confirm(`¿Borrar “${i.description}” de la cuenta?`))return;loading(true,"Borrando…");try{const {error}=await db.from("client_account_items").delete().eq("id",id);if(error)throw error;showToast("Borrado");await caOpen(ca.current.id);loadCartera()}catch(err){alert(err.message)}finally{loading(false)}}
     async function caToggle(id,field){const i=ca.items.find(x=>x.id===id);if(!i||!caCanWrite())return;const v=!i[field];i[field]=v;caRender();const {error}=await db.from("client_account_items").update({[field]:v}).eq("id",id);if(error){i[field]=!v;caRender();alert(error.message)}else loadCartera()}
-    function caResetPayForm(){$("caPayForm").reset();$("caPayDate").value=todayISO();$("caPayKind").value="payment";const accs=ca.accounts||[];ca.payAcc=(accs.find(a=>/efectivo|caja/i.test(a.name))||accs[0]||{}).id||null;$("caPayAccounts").innerHTML=accs.map(a=>`<button type="button" class="qs-chip" data-ca-acc="${a.id}">${escapeHTML(a.name)}</button>`).join("")||'<span class="subtle">No hay cuentas activas en Finanzas.</span>';caPayKindSync()}
-    function caPayKindSync(){const pay=$("caPayKind").value==="payment";$("caPayAccWrap").classList.toggle("hidden",!pay);$("caPayAccounts").querySelectorAll("[data-ca-acc]").forEach(b=>b.classList.toggle("on",b.dataset.caAcc===ca.payAcc))}
+    function caResetPayForm(){$("caPayForm").reset();$("caPayDate").value=todayISO();$("caPayKind").value="payment";const accs=ca.accounts||[];ca.payAcc=(accs.find(a=>/efectivo|caja/i.test(a.name))||accs[0]||{}).id||null;$("caPayAccounts").innerHTML=accs.map(a=>`<button type="button" class="qs-chip" data-ca-acc="${a.id}">${escapeHTML(a.name)}</button>`).join("")||'<span class="subtle">No hay cuentas activas en Finanzas.</span>';caPayOrdersFill();caPayKindSync()}
+    // V10.28: un pago en Cartera se amarra a un pedido (orden) del cliente: así sale recibo y la orden se entera
+    // V10.28: quién pasó a "Entregado" la tarjeta de cada renglón que viene de un pedido
+    async function caLoadMoves(){
+      ca.moves={};const ids=[...new Set((ca.items||[]).map(i=>i.work_order_item_id).filter(Boolean))];if(!ids.length)return;
+      try{const {data:ts,error}=await db.from("production_tasks").select("id,work_order_item_id").in("work_order_item_id",ids);if(error||!ts?.length)return;
+        const byTask={};ts.forEach(t=>byTask[t.id]=t.work_order_item_id);
+        const {data:acts}=await db.from("production_activity").select("item_id,user_name,created_at,to_val,action").in("item_id",Object.keys(byTask)).eq("to_val","done").order("created_at",{ascending:false});
+        (acts||[]).forEach(a=>{const w=byTask[a.item_id];if(w&&!ca.moves[w])ca.moves[w]={who:a.user_name||"Alguien",at:a.created_at}});
+      }catch(e){console.warn("Cartera: historial de entregas",e)}
+    }
+    async function caLoadOrders(){
+      ca.orders=[];const cid=ca.current?.client_id;if(!cid||ca.current?.is_fund)return;
+      try{const {data:os,error}=await db.from("work_orders").select("id,order_number,quote_number,source_quote_total,created_at,status").eq("client_id",cid).neq("status","cancelled");if(error)throw error;
+        const ids=(os||[]).map(o=>o.id);if(!ids.length)return;
+        const {data:ps,error:e2}=await db.from("work_order_payments").select("work_order_id,amount").in("work_order_id",ids).eq("status","active");if(e2)throw e2;
+        const paid={};(ps||[]).forEach(p=>{paid[p.work_order_id]=(paid[p.work_order_id]||0)+numberValue(p.amount)});
+        ca.orders=(os||[]).map(o=>({...o,bal:Math.max(0,numberValue(o.source_quote_total)-(paid[o.id]||0))})).filter(o=>o.bal>.99).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
+      }catch(e){console.warn("Cartera: no pude cargar los pedidos del cliente",e);ca.orders=[]}
+    }
+    function caPayOrdersFill(){const sel=$("caPayOrder");if(!sel)return;const os=ca.orders||[];sel.innerHTML=os.map(o=>`<option value="${o.id}">${escapeHTML(o.order_number)}${o.quote_number?" · "+escapeHTML(o.quote_number):""} · debe ${formatCOP(o.bal)}</option>`).join("")+'<option value="">Ninguno: queda como saldo a favor del cliente</option>';sel.value=os[0]?.id||""}
+    function caPayMethod(){const n=((ca.accounts||[]).find(a=>a.id===ca.payAcc)?.name||"").toLowerCase();return /efectivo|caja/.test(n)?"cash":/nequi/.test(n)?"nequi":/bancolombia/.test(n)?"bancolombia":"other"}
+    function caPayKindSync(){const pay=$("caPayKind").value==="payment";$("caPayAccWrap").classList.toggle("hidden",!pay);$("caPayOrderWrap")?.classList.toggle("hidden",!pay||!(ca.orders||[]).length);$("caPayAccounts").querySelectorAll("[data-ca-acc]").forEach(b=>b.classList.toggle("on",b.dataset.caAcc===ca.payAcc))}
     async function caSavePay(e){
       e.preventDefault();const amount=finDigits($("caPayAmount").value),kind=$("caPayKind").value,t=caTotals();
       if(!(amount>0))return alert("Escribe el valor del abono.");if(kind==="payment"&&!ca.payAcc)return alert("Elige a qué cuenta entró la plata.");
       if(amount>t.balance+.01&&!confirm(`El abono (${formatCOP(amount)}) es mayor que el saldo (${formatCOP(Math.max(t.balance,0))}). ¿Registrarlo igual?`))return;
+      const ordId=kind==="payment"?($("caPayOrder")?.value||""):"";
+      if(ordId){
+        const o=(ca.orders||[]).find(x=>x.id===ordId);
+        if(o&&amount>o.bal+.99&&!confirm(`${o.order_number} debe ${formatCOP(o.bal)} y el pago es de ${formatCOP(amount)}.\n\nLo que sobra (${formatCOP(amount-o.bal)}) se abona a sus otros pedidos que deben, del más viejo al más nuevo, y si aún sobra queda como saldo a favor.\n\n¿Guardar así?`))return;
+        loading(true,"Registrando pago en "+(o?.order_number||"el pedido")+"…");
+        try{const {data:plus,error}=await db.rpc("register_order_payment_plus",{p_work_order_id:ordId,p_amount:amount,p_payment_date:$("caPayDate").value||todayISO(),p_method:caPayMethod(),p_reference:$("caPayRef").value.trim()||null,p_notes:"Registrado desde Cartera",p_physical_receipt_number:null,p_finance_account_id:ca.payAcc,p_spread:true});if(error)throw error;
+          let warn="";try{await attachPaymentSupportFile(plus?.payment_id,$("caPaySupport").files?.[0])}catch(e){warn=" (el comprobante no se pudo subir)"}
+          const extra=[...(plus?.extra||[]).map(x=>`${formatCOP(x.amount)} a ${x.order_number}`),...(Number(plus?.credit)>=1?[`${formatCOP(plus.credit)} de saldo a favor`]:[])].join(" · ");
+          showToast(`✓ Pago registrado en ${plus?.order_number||"el pedido"}${extra?". Lo que sobró: "+extra:""}${warn}`);
+          await caOpen(ca.current.id);loadCartera();try{loadPayments();loadProduction();loadDashboard()}catch(e){}
+          if(plus?.payment_id&&confirm("¿Quieres ver el recibo de caja para mandárselo al cliente?"))await openPaymentReceipt(plus.payment_id);
+        }catch(err){alert(err.message)}finally{loading(false)}
+        return;
+      }
+      if(kind==="payment"&&(ca.orders||[]).length&&!confirm("Este pago no queda amarrado a ningún pedido: quedará como saldo a favor del cliente y no saca recibo. ¿Seguir así?"))return;
       loading(true,"Registrando abono…");
       try{let path=null;const f=$("caPaySupport").files?.[0];if(f)path=await uploadSupport(f,"cartera");
         const {error}=await db.rpc("client_account_add_payment",{p_account_id:ca.current.id,p_date:$("caPayDate").value||todayISO(),p_amount:amount,p_kind:kind,p_finance_account_id:kind==="payment"?ca.payAcc:null,p_reference:$("caPayRef").value.trim()||null,p_notes:null,p_support_path:path});if(error)throw error;
@@ -4686,7 +4731,7 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
         <div class="ff-amount-wrap"><span>$</span><input id="ffAmount" class="ff-amount" inputmode="numeric" placeholder="0" aria-label="Valor"/></div><div id="ffAmountHint" class="fin-chips"></div>
         <label class="ff-l" id="ffAccLabel">¿De qué cuenta salió?</label><div class="fin-accounts" id="ffAccounts"></div>
         <div id="ffGroupsWrap"><label class="ff-l">¿En qué se fue?</label><div class="ff-groups" id="ffGroups"></div></div>
-        <div id="ffIncomeWrap"><label class="ff-l">¿Qué entró?</label><div class="fin-chips" id="ffIncomeKinds"><button type="button" class="fin-chip-btn" data-ffi="venta">Venta o trabajo</button><button type="button" class="fin-chip-btn" data-ffi="otro">Me devolvieron plata / préstamo / otro</button></div><p class="ff-note">Si es un abono de un cliente que tiene cuenta en <b>Cartera</b>, regístralo allá: el ingreso queda anotado solo.</p></div>
+        <div id="ffIncomeWrap"><label class="ff-l">¿Qué entró?</label><div class="fin-chips" id="ffIncomeKinds"><button type="button" class="fin-chip-btn" data-ffi="venta">Venta o trabajo</button><button type="button" class="fin-chip-btn" data-ffi="otro">Me devolvieron plata / préstamo / otro</button></div><p class="ff-note">Si es el pago de un pedido, escribe el nombre del cliente o el número del pedido: el sistema te pregunta si lo amarra a ese pedido (con recibo).</p></div>
         <label class="ff-l" id="ffConceptLabel" for="ffConcept">¿Qué fue o a quién? <small>(opcional)</small></label>
         <div class="fin-chips" id="ffFrequent"></div>
         <input id="ffConcept" class="ff-concept" placeholder="¿Qué fue?" maxlength="140"/>
@@ -4733,6 +4778,25 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
     }
     window.finFacil=finFacil;
     let ffBusy=false;
+    // V10.28: plata de clientes amarrada a su pedido. Busca pedidos que deben y que se parecen al concepto o al valor.
+    const OM_STOP=new Set(["pago","pagos","abono","abonos","transferencia","venta","ventas","trabajo","cliente","saldo","ingreso","detalle","pendiente","consignacion","corresponsal","colegio","institucion","educativa","parroquia","fundacion","señora","senora","senor","señor","popayan","cuenta","tecni","efectivo","nequi","bancolombia","llave","desde","para","sobre","total","mitad","segundo","primer","final","completo","resto","jose","maria","juan","luis","carlos","santa","diego","andres","paola","sofia","david","laura","diana"]);
+    const omNorm=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 -]+/g," ");
+    async function omOpenOrders(){
+      const {data:os,error}=await db.from("work_orders").select("id,order_number,quote_number,client_id,client_name,contact_name,source_quote_total,created_at,quote_id").neq("status","cancelled");if(error)throw error;
+      const ids=(os||[]).map(o=>o.id);if(!ids.length)return[];
+      const {data:ps,error:e2}=await db.from("work_order_payments").select("work_order_id,amount").in("work_order_id",ids).eq("status","active");if(e2)throw e2;
+      const paid={};(ps||[]).forEach(p=>{paid[p.work_order_id]=(paid[p.work_order_id]||0)+numberValue(p.amount)});
+      return (os||[]).map(o=>({...o,bal:Math.max(0,numberValue(o.source_quote_total)-(paid[o.id]||0))})).filter(o=>o.bal>.99);
+    }
+    function omMatches(concept,amount,orders){
+      const c=omNorm(concept),words=c.split(/\s+/).filter(w=>w.length>=4&&!OM_STOP.has(w));
+      return orders.map(o=>{const name=omNorm(`${o.client_name||""} ${o.contact_name||""}`);let sc=0;
+        if(c.includes(omNorm(o.order_number))||(o.quote_number&&c.includes(omNorm(o.quote_number))))sc+=5;
+        const hit=words.filter(w=>name.split(/\s+/).some(n=>n.length>=4&&(n===w||(w.length>=5&&n.startsWith(w))||(n.length>=5&&w.startsWith(n)))));sc+=Math.min(hit.length,2)*2;
+        if(!hit.length){const cw=c.split(/\s+/).filter(Boolean),nc=name.replace(/[\s-]+/g,"");for(let k=0;k+1<cw.length;k++){const pair=cw[k]+cw[k+1];if(pair.length>=7&&nc.includes(pair)){sc+=2;break}}}
+        if(Math.abs(o.bal-amount)<1)sc+=sc>0?2:0;
+        return {o,sc}}).filter(x=>x.sc>=2&&amount<=x.o.bal+.99).sort((a,b)=>b.sc-a.sc||String(a.o.created_at).localeCompare(String(b.o.created_at))).map(x=>x.o);
+    }
     async function ffSubmit(e){
       e.preventDefault();if(ffBusy)return;const again=e.submitter?.dataset?.again==="1";
       const exp=ffState.type==="expense",amount=finDigits($("ffAmount").value),date=$("ffDate").value||finTodayISO();
@@ -4744,6 +4808,23 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
       const cat=cats.find(c=>c.name===catName)||cats.find(c=>c.movement_type===(exp?"expense":"income"));
       if(!cat){alert("No encontré la categoría para guardar. Avísale a Lu.");return}
       const concept=$("ffConcept").value.trim()||(exp?g.name:(ffState.incomeKind==="venta"?"Venta":"Otro ingreso"));
+      if(!exp&&ffState.incomeKind==="venta"&&hasPermission("payments.create")){
+        let cand=[];try{cand=omMatches(concept,amount,await omOpenOrders())}catch(err){console.warn(err)}
+        const o=cand[0];
+        if(o&&confirm(`¿Esta plata es el pago del pedido ${o.order_number} (${o.client_name||"cliente"}, debe ${formatCOP(o.bal)})?\n\nAceptar: lo registro en ese pedido, con su recibo de caja, y entra igual a Finanzas.\nCancelar: lo anoto solo en Finanzas.`)){
+          ffBusy=true;$("ffSave").disabled=$("ffSaveMore").disabled=true;
+          try{const acc=(state.financeAccounts||[]).find(a=>a.id===ffState.account)?.name||"",n=acc.toLowerCase(),method=/efectivo|caja/.test(n)?"cash":/nequi/.test(n)?"nequi":/bancolombia/.test(n)?"bancolombia":"other";
+            const {data:plus,error}=await db.rpc("register_order_payment_plus",{p_work_order_id:o.id,p_amount:amount,p_payment_date:date,p_method:method,p_reference:concept,p_notes:"Registrado desde Finanzas",p_physical_receipt_number:null,p_finance_account_id:ffState.account,p_spread:false});if(error)throw error;
+            try{localStorage.setItem("ffAcc:"+ffState.type,ffState.account)}catch(_){}
+            showToast(`✓ Pago registrado en ${o.order_number} y en Finanzas`);
+            if(again){$("ffAmount").value="";$("ffConcept").value="";$("ffAmountHint").innerHTML="";ffPaint();$("ffAmount").focus()}else closeModal("finFacilModal");
+            loadFinance();try{loadPayments();loadProduction()}catch(_){}
+            if(!again&&plus?.payment_id&&confirm("¿Ver el recibo de caja?"))await openPaymentReceipt(plus.payment_id);
+          }catch(err){alert("No se pudo guardar: "+(err.message||err))}
+          finally{ffBusy=false;$("ffSave").disabled=$("ffSaveMore").disabled=false}
+          return;
+        }
+      }
       ffBusy=true;$("ffSave").disabled=$("ffSaveMore").disabled=true;
       try{
         const {error}=await db.from("finance_movements").insert({movement_type:ffState.type,movement_date:date,concept,category_id:cat.id,account_id:ffState.account,amount,notes:null,source_type:"manual",expense_class:exp?g.cls:null,created_by:state.session.user.id});
@@ -4770,7 +4851,24 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
       const recent=(state.financeMovements||[]).filter(m=>!m.is_voided).slice(0,6);
       if(recent.length&&$("finRecent"))$("finRecent").innerHTML=recent.map(m=>{const inc=m.movement_type==="income",tr=m.source_type==="account_transfer",kind=tr?"Transferencia":inc?"Entró":finGroupInfo(finGroupOf(m)).name;return `<button type="button" class="fin-mov" onclick="window.viewFinanceMovement('${m.id}')"><span class="fin-mov-date">${finShort(m.movement_date)}</span><span class="fin-mov-main"><strong>${escapeHTML(m.concept||"Movimiento")}</strong><small>${escapeHTML(kind)} · ${escapeHTML(m.finance_accounts?.name||"—")}</small></span><strong class="fin-mov-amt ${tr?"":inc?"in":"out"}">${inc?"+":"−"} ${formatCOP(m.amount)}</strong></button>`}).join("");
     }
-    {const __rfh=renderFinanceHome;renderFinanceHome=function(...a){const r=__rfh.apply(this,a);try{finRenderGroupsHome()}catch(e){console.error(e)}return r}}
+    {const __rfh=renderFinanceHome;renderFinanceHome=function(...a){const r=__rfh.apply(this,a);try{finRenderGroupsHome()}catch(e){console.error(e)}finRenderUnlinked();return r}}
+    // V10.28: "plata sin dueño": ingresos manuales de los últimos 60 días que se parecen a un pedido que debe
+    let finUnlinkedBusy=false;
+    async function finRenderUnlinked(){
+      const card=$("finUnlinkedCard");if(!card||finUnlinkedBusy||!hasPermission("payments.create"))return;finUnlinkedBusy=true;
+      try{const since=new Date(Date.now()-60*864e5).toISOString().slice(0,10),skip=JSON.parse(localStorage.getItem("finUnlinkedSkip")||"[]");
+        const {data:ms,error}=await db.from("finance_movements").select("id,movement_date,concept,amount,account_id").eq("movement_type","income").eq("is_voided",false).eq("source_type","manual").is("payment_id",null).gte("movement_date",since).order("movement_date",{ascending:false});if(error)throw error;
+        const orders=await omOpenOrders(),used=new Set(),rows=[];
+        for(const m of ms||[]){if(skip.includes(m.id))continue;const o=omMatches(m.concept,numberValue(m.amount),orders).find(x=>!used.has(x.id));if(o){used.add(o.id);rows.push({m,o})}}
+        card.classList.toggle("hidden",!rows.length);
+        $("finUnlinked").innerHTML=rows.slice(0,12).map(({m,o})=>`<div class="fin-person"><div><strong>${finShort(m.movement_date)} · ${escapeHTML(m.concept||"Ingreso")} · ${formatCOP(m.amount)}</strong><span class="fin-muted">¿Es de ${escapeHTML(o.order_number)} · ${escapeHTML(o.client_name||"")}? (debe ${formatCOP(o.bal)})</span></div><span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn primary" style="padding:6px 10px" onclick="window.finLinkIncome('${m.id}','${o.id}','${escapeHTML(o.order_number)}')">Sí, es de ${escapeHTML(o.order_number)}</button><button type="button" class="btn secondary" style="padding:6px 10px" onclick="window.finSkipIncome('${m.id}')">No</button></span></div>`).join("");
+      }catch(e){console.warn("Plata sin dueño",e);card.classList.add("hidden")}finally{finUnlinkedBusy=false}
+    }
+    window.finLinkIncome=async(movId,orderId,num)=>{
+      if(!confirm(`Amarro este ingreso al pedido ${num}: se le registra el pago con su recibo de caja. La plata NO se suma dos veces en Finanzas. ¿Seguir?`))return;
+      loading(true,"Cruzando…");try{const {data,error}=await db.rpc("link_income_to_order",{p_movement_id:movId,p_work_order_id:orderId});if(error)throw error;showToast(`✓ Cruzado con ${data?.order_number||num}`);loadFinance();try{loadPayments();loadProduction()}catch(_){}
+      }catch(e){alert(/link_income_to_order|function/i.test(e.message||"")?"Falta pegar en Supabase el SQL de esta versión (pagos-ordenados-v10-28.sql).":e.message)}finally{loading(false)}};
+    window.finSkipIncome=id=>{try{const a=JSON.parse(localStorage.getItem("finUnlinkedSkip")||"[]");a.push(id);localStorage.setItem("finUnlinkedSkip",JSON.stringify(a.slice(-300)))}catch(_){}finRenderUnlinked()};
     // Pagos del mes: si el recibo cambia (luz, agua, gas), se escribe lo que llegó y listo
     let pmState={oid:"",pid:"",account:""},pmDates=null;
     function pmEnsure(){
@@ -5686,10 +5784,10 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
       const balance=Math.max(total-paid,0);
       const status=total<=.01||balance<=.01?"paid":paid>.01?"partial":"unpaid";
       const last=[...active].sort((a,b)=>String(b.payment_date||b.created_at).localeCompare(String(a.payment_date||a.created_at)))[0]||null;
-      return {total,paid,balance,status,last,active}
+      return {total,paid,balance,status,last,active,over:Math.max(paid-total,0)}
     }
     function paymentStatusBadge(status){return `<span class="payment-pill ${status}">${escapeHTML(paymentStatusText[status]||status)}</span>`}
-    function paymentSummaryHTML(order){const f=orderFinancial(order);return `<strong>${paymentStatusBadge(f.status)} · Saldo ${formatCOP(f.balance)}</strong><span>Aprobado: ${formatCOP(f.total)} · Pagado: ${formatCOP(f.paid)}</span>`}
+    function paymentSummaryHTML(order){const f=orderFinancial(order);return `<strong>${paymentStatusBadge(f.status)} · ${f.over>.99?`Pagó de más: ${formatCOP(f.over)} a favor`:`Saldo ${formatCOP(f.balance)}`}</strong><span>Aprobado: ${formatCOP(f.total)} · Pagado: ${formatCOP(f.paid)}${f.over>.99?" · el valor bajó después de pagar: devuélvelo o úsalo en otro pedido":""}</span>`}
 
     function workOrderStatusOptions(selected){return Object.entries(workOrderStatusText).map(([value,label])=>`<option value="${value}" ${value===selected?"selected":""}>${escapeHTML(label)}</option>`).join("")}
     function workOrderRecipient(order){return order.recipient_mode==="contact_only"?(order.contact_name||order.client_name):order.client_name}

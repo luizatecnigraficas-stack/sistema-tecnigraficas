@@ -899,6 +899,8 @@
     .tb.lb{color:#fff;font-weight:700;padding:0 7px}
     .wo-lbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.wo-lb{border:1.5px solid var(--lb,#c1c7d0);background:#fff;color:var(--lb,#44546f);border-radius:999px;padding:4px 11px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.wo-lb.on{background:var(--lb,#44546f);color:#fff}.wo-lb:disabled{cursor:default;opacity:.7}.wo-lb.add{border-style:dashed}
     .tc-composer .wo-lbs{margin-top:6px}.tc-composer .wo-lb{font-size:12px;padding:3px 9px}
+    .tc-foot{display:flex;align-items:flex-end}.tc-foot .tc-composer{flex:1;min-width:0}.wo-share{flex:0 0 auto;width:30px;height:30px;margin:0 4px 0 0;border:0;border-radius:8px;background:transparent;font-size:14px;cursor:pointer}.wo-share:hover{background:#dcdfe4}.tc-foot:has(textarea) .wo-share{display:none}
+    .wo-shimg{border:1px solid var(--line);border-radius:12px;background:#f1f2f4;max-height:46vh;overflow:auto;margin:10px 0}.wo-shimg img{display:block;width:100%}
     .wo-lbrow{display:flex;gap:8px;align-items:center;margin-bottom:8px}.wo-lbrow input[type=text]{flex:1;min-width:0}.wo-lbrow input[type=color]{width:40px;height:36px;padding:2px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}.wo-lbrow button{flex:0 0 auto}
     .tb{display:inline-flex;align-items:center;gap:3px;font-size:12px;color:#44546f;border-radius:4px;padding:0 4px;line-height:20px;white-space:nowrap}
     .tb.late{background:#ffd5d2;color:#ae2e24}.tb.soon{background:#f8e6a0;color:#7f5f01}.tb.ok{background:#baf3db;color:#216e4e}.tb.urgent{background:#ffe2d9;color:#a5481c}
@@ -2057,6 +2059,7 @@
   <div class="modal-backdrop hidden" id="woListModal"><div class="modal" id="woListBox" style="width:min(440px,100%)"></div></div>
   <div class="modal-backdrop hidden" id="woColorModal"><div class="modal" id="woColorBox" style="width:min(480px,100%)"></div></div>
   <div class="modal-backdrop hidden" id="woCardModal"><div class="modal cb" id="woCardBox" role="dialog" aria-label="Tarjeta"></div></div>
+  <div class="modal-backdrop hidden" id="woShareModal"><div class="modal" id="woShareBox" style="width:min(520px,100%)"></div></div>
   <div class="modal-backdrop hidden" id="woLabelModal"><div class="modal" id="woLabelBox" style="width:min(460px,100%)"></div></div>
   <div class="modal-backdrop hidden" id="paymentHistoryModal">
     <div class="modal" style="width:min(900px,100%)">
@@ -4312,6 +4315,48 @@
       openModal("woLabelModal")
     }
     Object.assign(window,{woSetLabel,woLabels});
+    // V10.30: compartir una lista como imagen o texto (nombre completo, cantidad, fecha y descripción; nunca valores)
+    let woSh=null;
+    function woShData(k){
+      const c=woLastCols.find(x=>x.k===k);if(!c||!c.rows.length)return null;const ls=woLbDefs(woBoard),grouped=ls.length&&c.rows.some(woLbKey);
+      const card=r=>{const t=r.__task,lo=t?woOrderOf(r):r,b=woBoard?"":(r.board_id&&woBoardById(r.board_id)?.name||""),its=t?[]:(state.productionItems||[]).filter(i=>i.work_order_id===r.id),q=Number(t?r.quantity:woOrderQty(r,its)),d=t?r.due_date:r.promised_date;
+        return {name:t?r.title:(its.map(i=>i.description).filter(Boolean).join(" · ")||workOrderRecipient(r)||"Pedido"),client:!woBoard&&lo?workOrderRecipient(lo)||b:b,qty:q>0?formatInventoryQuantity(q):"",date:d?caDate(d):"",notes:String(r.notes||"").trim(),done:t&&!!r.completed_at}};
+      const groups=(grouped?[...ls,null]:[undefined]).map(l=>({name:l===undefined?"":l?l.name:"Sin etiqueta",color:l?woLbColor(l):"#626f86",cards:c.rows.filter(r=>l===undefined||woLbKey(r)===(l?l.id:"")).map(card)})).filter(g=>g.cards.length);
+      return {board:woBoard?woBoardById(woBoard)?.name||"":"Producción",list:c.cx?c.cx.name:c.t.replace(/^\S+\s/,""),n:c.rows.length,groups}
+    }
+    function woShText(d,notes){return `*${d.board} · ${d.list}* (${d.n})\n`+d.groups.map(g=>(g.name?`\n*${g.name}*\n`:"\n")+g.cards.map((c,i)=>`${i+1}. ${c.name}${c.qty?` (${c.qty})`:""}${c.client?` · ${c.client}`:""}${c.date?` · para el ${c.date}`:""}${c.done?" ✓":""}${notes&&c.notes?`\n   ${c.notes.replace(/\n+/g,"\n   ")}`:""}`).join("\n")).join("\n")}
+    function woShCanvas(d,notes){
+      const W=1080,P=48,cv=document.createElement("canvas"),x=cv.getContext("2d"),fam=getComputedStyle(document.body).fontFamily||"sans-serif",F=(w,z)=>{x.font=`${w} ${z}px ${fam}`};
+      const wrap=(t,w)=>{const out=[];String(t).split("\n").forEach(p=>{let l="";p.split(/\s+/).forEach(word=>{while(x.measureText(word).width>w){if(l){out.push(l);l=""}let n=word.length;while(n>1&&x.measureText(word.slice(0,n)).width>w)n--;out.push(word.slice(0,n));word=word.slice(n)}const m=l?l+" "+word:word;if(x.measureText(m).width>w&&l){out.push(l);l=word}else l=m});if(l)out.push(l)});return out};
+      const box=(X,Y,w,h,r)=>{x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,r):x.rect(X,Y,w,h);x.fill()};
+      // se recorre dos veces: la primera mide el alto y la segunda dibuja
+      const run=draw=>{const T=(t,X,Y,c)=>{if(draw){x.fillStyle=c;x.fillText(t,X,Y)}};let y=P;x.textBaseline="top";
+        F(800,46);wrap(d.board,W-2*P).forEach(l=>{T(l,P,y,"#172b4d");y+=56});F(600,28);T(`${d.list} · ${d.n} tarjeta${d.n===1?"":"s"} · ${new Date().toLocaleDateString("es-CO",{day:"numeric",month:"long",year:"numeric"})}`,P,y,"#626f86");y+=60;
+        d.groups.forEach(g=>{const y0=y;if(g.name){F(800,34);T(g.name,P+26,y,g.color);y+=52}const X=g.name?P+26:P,w=W-P-X;
+          g.cards.forEach((c,i)=>{F(700,30);const nm=wrap(`${i+1}. ${c.name}${c.done?" ✓":""}`,w-48);F(500,25);const mt=wrap([c.qty&&`Cantidad: ${c.qty}`,c.client,c.date&&`Para el ${c.date}`].filter(Boolean).join("  ·  "),w-48),nt=notes&&c.notes?wrap(c.notes,w-48):[];
+            const h=36+nm.length*38+(mt.length?6+mt.length*33:0)+(nt.length?8+nt.length*33:0);if(draw){x.fillStyle="#fff";box(X,y,w,h,16)}let ty=y+19;
+            F(700,30);nm.forEach(l=>{T(l,X+24,ty,"#172b4d");ty+=38});F(500,25);if(mt.length)ty+=6;mt.forEach(l=>{T(l,X+24,ty,"#7a5a00");ty+=33});if(nt.length)ty+=8;nt.forEach(l=>{T(l,X+24,ty,"#44546f");ty+=33});y+=h+14});
+          if(g.name&&draw){x.fillStyle=g.color;box(P,y0,8,y-y0-14,4)}y+=22});
+        F(600,24);T("Tecnigráficas",P,y,"#8590a2");return y+24+P};
+      const H=run(false);cv.width=W;cv.height=H;x.fillStyle="#eef0f5";x.fillRect(0,0,W,H);run(true);return cv
+    }
+    async function woShareList(k){
+      const d=woShData(k);if(!d)return showToast("Esta lista no tiene tarjetas");const hasNotes=d.groups.some(g=>g.cards.some(c=>c.notes));
+      $("woShareBox").innerHTML=`<div class="modal-head"><div><h3>📤 Compartir lista</h3><small>${escapeHTML(d.board)} · ${escapeHTML(d.list)}</small></div><button type="button" class="modal-close">×</button></div>
+        ${hasNotes?'<label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="woShNotes" checked> Incluir la descripción de las tarjetas</label>':""}
+        <div class="wo-shimg"><img id="woShImg" alt="Vista previa de la lista"></div>
+        <div class="modal-actions" style="flex-wrap:wrap"><button type="button" class="btn secondary" id="woShDown">⬇ Descargar</button><button type="button" class="btn secondary" id="woShTxt">Copiar texto</button><button type="button" class="btn secondary hidden" id="woShSend">Enviar…</button><button type="button" class="btn primary" id="woShCopy">Copiar imagen</button></div>`;
+      const nt=()=>!!($("woShNotes")&&$("woShNotes").checked),name=`${woNorm(d.board+" "+d.list).replace(/[^a-z0-9]+/g,"-")}.png`;
+      const draw=async()=>{const blob=await new Promise(r=>woShCanvas(d,nt()).toBlob(r,"image/png"));if(!blob)return showToast("No se pudo crear la imagen");if(woSh)URL.revokeObjectURL(woSh.url);woSh={blob,url:URL.createObjectURL(blob),file:new File([blob],name,{type:"image/png"})};$("woShImg").src=woSh.url;let ok=false;try{ok=!!(navigator.canShare&&navigator.canShare({files:[woSh.file]}))}catch(e){}$("woShSend").classList.toggle("hidden",!ok)};
+      const down=()=>{if(!woSh)return;const a=document.createElement("a");a.href=woSh.url;a.download=name;a.click()};
+      $("woShareBox").querySelector(".modal-close").addEventListener("click",()=>closeModal("woShareModal"));if($("woShNotes"))$("woShNotes").addEventListener("change",draw);
+      $("woShDown").addEventListener("click",down);
+      $("woShSend").addEventListener("click",()=>{if(woSh)navigator.share({files:[woSh.file]}).catch(()=>{})});
+      $("woShCopy").addEventListener("click",async()=>{if(!woSh)return;try{await navigator.clipboard.write([new ClipboardItem({"image/png":woSh.blob})]);showToast("🖼 Imagen copiada: pégala en el chat")}catch(e){down();showToast("Este navegador no deja copiar imágenes: la descargué")}});
+      $("woShTxt").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(woShText(d,nt()));showToast("Texto copiado")}catch(e){alert("No se pudo copiar el texto en este navegador.")}});
+      openModal("woShareModal");try{await document.fonts.ready}catch(e){}await draw()
+    }
+    window.woShareList=woShareList;
     function woAskPay(o){if(!o)return;if(!hasPermission("payments.create")){showToast("💸 Queda en “Entregado sin pagar” hasta que registren el pago");return}const f=orderFinancial(o);setTimeout(()=>{if(confirm(`💸 ${workOrderRecipient(o)||"Este pedido"} todavía debe ${formatCOP(f.balance)}.\n\n¿Registrar el pago ahora?\n(Si no, la tarjeta se queda en “Entregado sin pagar” y pasa sola a “Pagado” cuando se registre el pago.)`))openPaymentModal(o.id)},380)}
     function woKey(r){return r.__task?"t:"+r.id:r.id}
     function woIsOpen(k){return woOpenAll?!woOpen.has(k):woOpen.has(k)}
@@ -4548,7 +4593,7 @@
       box.querySelectorAll("[data-clb]").forEach(b=>b.addEventListener("click",()=>{woCompLb=woCompLb===b.dataset.clb?"":b.dataset.clb;box.querySelectorAll("[data-clb]").forEach(x=>x.classList.toggle("on",x.dataset.clb===woCompLb));ta.focus()}));box.querySelector(".ok").addEventListener("click",go);box.querySelector(".x").addEventListener("click",woCloseCompose);
       // V10.07: al redibujar el tablero (buscador, tiempo real) se conserva lo escrito y solo se enfoca si ya estaban escribiendo ahí
       if(keep&&prev&&prev.val)ta.value=prev.val;
-      if(!keep||(prev&&prev.focus)){ta.focus();const list=box.parentElement&&box.parentElement.querySelector(".wo-list");if(list)list.scrollTop=list.scrollHeight}
+      if(!keep||(prev&&prev.focus)){ta.focus();const list=box.closest(".wo-col")&&box.closest(".wo-col").querySelector(".wo-list");if(list)list.scrollTop=list.scrollHeight}
     }
     function woCloseCompose(){const k=woComposing;woComposing="";const box=k&&document.querySelector(`[data-composer="${k}"]`);if(box)box.innerHTML=`<button type="button" class="wo-add" onclick="window.woCompose('${k}')">＋ Añadir una tarjeta</button>`}
     async function woQuickAdd(k,title){
@@ -6010,9 +6055,9 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
       if(!cols.some(c=>c.k===woTab))woTab="design";
       $("woTabs").innerHTML=cols.map(c=>`<button type="button" class="wo-tab${c.k===woTab?" on":""}" data-wotab="${c.k}">${c.t.split(" ")[0]} <b>${c.count}</b><span>${c.t.replace(/^\S+\s/,"")}</span></button>`).join("");
       const addBtn=k=>canUp&&!state.prodMissing?`<button type="button" class="wo-add" onclick="window.woNewTask('${k}')">＋ Añadir tarjeta</button>`:"";
-      const lmenu=c=>`<span class="table-actions"><button class="row-menu-btn wo-lmenu" type="button" aria-label="Acciones de la lista" title="Acciones de la lista" onclick="window.toggleRowMenu(this)">⋯</button><span class="row-menu-source" hidden>${canUp&&!state.prodMissing?`<button type="button" onclick="window.woCompose('${c.k}')">＋ Añadir una tarjeta</button>`:""}${canUp&&c.rows.length?`<button type="button" onclick="window.woArchiveColumn('${c.k}')">📦 Archivar todas las tarjetas de esta lista</button>`:""}<button type="button" onclick="window.woCollapse('${c.k}')">↔ Contraer lista</button>${canUp&&!state.prodColsMissing?`<hr><button type="button" onclick="window.woNewList('${c.cx?c.cx.after_col:c.k}')">📋 Añadir una lista después de esta</button>${c.cx?`<button type="button" onclick="window.woEditList('${c.cx.id}')">✏️ Cambiar nombre o lugar</button><button type="button" class="danger" onclick="window.woDeleteList('${c.cx.id}')">🗑 Eliminar esta lista</button>`:""}`:""}<hr><small class="wo-menu-label">${escapeHTML(c.k==="done"?"Ya entregado y pagado · últimos 7 días":c.k==="cobrar"?"Se queda aquí hasta que registren el pago; ahí pasa solo a “Entregado y pagado”. Las tarjetas sueltas se mueven a mano.":c.help)}</small></span></span>`;
+      const lmenu=c=>`<span class="table-actions"><button class="row-menu-btn wo-lmenu" type="button" aria-label="Acciones de la lista" title="Acciones de la lista" onclick="window.toggleRowMenu(this)">⋯</button><span class="row-menu-source" hidden>${canUp&&!state.prodMissing?`<button type="button" onclick="window.woCompose('${c.k}')">＋ Añadir una tarjeta</button>`:""}${canUp&&c.rows.length?`<button type="button" onclick="window.woArchiveColumn('${c.k}')">📦 Archivar todas las tarjetas de esta lista</button>`:""}${c.rows.length?`<button type="button" onclick="window.woShareList('${c.k}')">📤 Compartir lista (imagen o texto)</button>`:""}<button type="button" onclick="window.woCollapse('${c.k}')">↔ Contraer lista</button>${canUp&&!state.prodColsMissing?`<hr><button type="button" onclick="window.woNewList('${c.cx?c.cx.after_col:c.k}')">📋 Añadir una lista después de esta</button>${c.cx?`<button type="button" onclick="window.woEditList('${c.cx.id}')">✏️ Cambiar nombre o lugar</button><button type="button" class="danger" onclick="window.woDeleteList('${c.cx.id}')">🗑 Eliminar esta lista</button>`:""}`:""}<hr><small class="wo-menu-label">${escapeHTML(c.k==="done"?"Ya entregado y pagado · últimos 7 días":c.k==="cobrar"?"Se queda aquí hasta que registren el pago; ahí pasa solo a “Entregado y pagado”. Las tarjetas sueltas se mueven a mano.":c.help)}</small></span></span>`;
       const cBox=woComposing&&document.querySelector(`[data-composer="${woComposing}"]`),cTa=cBox&&cBox.querySelector("textarea"),cPrev={val:cTa?cTa.value:"",focus:!!(cBox&&cBox.contains(document.activeElement))};
-      $("productionBody").innerHTML=cols.map(c=>woCollapsed.has(c.k)?`<section class="wo-col col-${c.cx?"custom":c.k} collapsed${c.k===woTab?" on":""}" data-col="${c.k}" title="Abrir lista" onclick="window.woCollapse('${c.k}')"><header><strong>${c.t.replace(/^\S+\s/,"")}</strong><b>${c.count}</b></header><div class="wo-list"></div></section>`:`<section class="wo-col col-${c.cx?"custom":c.k}${c.k===woTab?" on":""}" data-col="${c.k}"><header><strong>${c.t}</strong><b>${c.count}</b>${lmenu(c)}</header><div class="wo-list">${c.folders.map(x=>woFolderCard(x.b,x.rows,c.k)).join("")}${woLbCards(c.rows,any)}</div>${canUp&&!state.prodMissing?`<div class="tc-composer" data-composer="${c.k}"><button type="button" class="wo-add" onclick="window.woCompose('${c.k}')">＋ Añadir una tarjeta</button></div>`:""}</section>`).join("")+(canUp&&!state.prodMissing&&!state.prodColsMissing?`<section class="wo-col wo-addlist"><button type="button" class="wo-add" onclick="window.woNewList()">＋ Añadir otra lista</button></section>`:"");
+      $("productionBody").innerHTML=cols.map(c=>woCollapsed.has(c.k)?`<section class="wo-col col-${c.cx?"custom":c.k} collapsed${c.k===woTab?" on":""}" data-col="${c.k}" title="Abrir lista" onclick="window.woCollapse('${c.k}')"><header><strong>${c.t.replace(/^\S+\s/,"")}</strong><b>${c.count}</b></header><div class="wo-list"></div></section>`:`<section class="wo-col col-${c.cx?"custom":c.k}${c.k===woTab?" on":""}" data-col="${c.k}"><header><strong>${c.t}</strong><b>${c.count}</b>${lmenu(c)}</header><div class="wo-list">${c.folders.map(x=>woFolderCard(x.b,x.rows,c.k)).join("")}${woLbCards(c.rows,any)}</div><div class="tc-foot">${canUp&&!state.prodMissing?`<div class="tc-composer" data-composer="${c.k}"><button type="button" class="wo-add" onclick="window.woCompose('${c.k}')">＋ Añadir una tarjeta</button></div>`:""}${c.rows.length?`<button type="button" class="wo-share" title="Compartir esta lista (imagen o texto)" aria-label="Compartir esta lista" onclick="window.woShareList('${c.k}')">📤</button>`:""}</div></section>`).join("")+(canUp&&!state.prodMissing&&!state.prodColsMissing?`<section class="wo-col wo-addlist"><button type="button" class="wo-add" onclick="window.woNewList()">＋ Añadir otra lista</button></section>`:"");
       woDragInit();if(woComposing)woCompose(woComposing,true,cPrev);woPulse();
     }
     async function cancelWorkOrder(id){const o=state.workOrders.find(x=>x.id===id);if(!o)return;if(!confirm(`¿Cancelar el pedido de ${workOrderRecipient(o)}? Úsalo cuando el cliente desistió y el trabajo ya no se hace. Se puede reactivar después.`))return;await changeWorkOrderStatus(id,"cancelled",null,true)}

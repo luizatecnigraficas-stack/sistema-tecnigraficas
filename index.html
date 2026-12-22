@@ -6311,7 +6311,7 @@ ${d.notes?`<div style="margin:12px 24px 0;padding:12px 14px;border-radius:12px;b
     function spanishNumberUnderThousand(value){
       const n=Math.floor(Math.abs(value));if(n===0)return "CERO";
       const units=["","UNO","DOS","TRES","CUATRO","CINCO","SEIS","SIETE","OCHO","NUEVE","DIEZ","ONCE","DOCE","TRECE","CATORCE","QUINCE","DIECISÉIS","DIECISIETE","DIECIOCHO","DIECINUEVE","VEINTE","VEINTIUNO","VEINTIDÓS","VEINTITRÉS","VEINTICUATRO","VEINTICINCO","VEINTISÉIS","VEINTISIETE","VEINTIOCHO","VEINTINUEVE"];
-      const tens=["","","TREINTA","CUARENTA","CINCUENTA","SESENTA","SETENTA","OCHENTA","NOVENTA"];
+      const tens=["","","VEINTE","TREINTA","CUARENTA","CINCUENTA","SESENTA","SETENTA","OCHENTA","NOVENTA"];
       const hundreds=["","CIENTO","DOSCIENTOS","TRESCIENTOS","CUATROCIENTOS","QUINIENTOS","SEISCIENTOS","SETECIENTOS","OCHOCIENTOS","NOVECIENTOS"];
       if(n===100)return "CIEN";let parts=[],rest=n;if(rest>=100){parts.push(hundreds[Math.floor(rest/100)]);rest%=100}if(rest<30){if(rest)parts.push(units[rest])}else{const t=Math.floor(rest/10),u=rest%10;parts.push(tens[t]+(u?" Y "+units[u]:""))}return parts.join(" ")
     }
